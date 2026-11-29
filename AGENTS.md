@@ -9,11 +9,15 @@ relevant one when a task calls for it.
 A personal Telegram bot powered by Codex that manages Steve's files, calendar, tasks,
 reminders, email, finances, health, and more. It also serves a web dashboard ("dashapp") and
 a voice interface. Runs on Steve's Mac via pm2 (`dash-bot`). Local: `~/dev/dash` ·
-GitHub: `git@github.com:stevehetz/dash.git`.
+GitHub: `git@github.com:stevehetzl/dash.git`.
 
 ## Always applies
 
-- **No test or lint suite.** Validate JS with `node --check <file>`; never claim tests ran or passed.
+- **No test or lint suite yet** (ESLint + `node --test` are being added, issues on the board).
+  Until `npm run lint` / `npm test` exist, validate JS with `node --check <file>`; never claim
+  tests ran or passed. Tests cover pure logic only and use fakes passed in for every outside
+  service (Telegram, Google, Plaid, Resend, printing, web-push): never a real call, never real
+  env vars or personal data in fixtures.
 - **`cli.js` and the integration tools do real things** — send email, create reminders/calendar
   events, read bank data, print, consume the subscription. Don't run side-effecting commands
   just to "test." (detail: `.agents/conventions.md`)
@@ -42,6 +46,32 @@ node --check <file.js>   # syntax-check a change (there is no test suite)
 
 To exercise an existing capability (weather, reminders, calendar, file ops, Google, finances),
 prefer `cli.js` over editing `bot.js` just to invoke it.
+
+## How work is tracked
+
+- Every change has an issue on the board (https://github.com/users/stevehetzl/projects/5), in
+  priority order. Title in the imperative; a body with context, scope and a "**Done when**"
+  checklist; a type label (`bug`, `enhancement`, `chore`, `documentation`, `security`).
+- Branch `<issue>-<slug>`, open a PR with `Closes #<issue>`. `main` takes changes by PR (the
+  owner, an admin, may still push directly).
+- **Nothing deploys automatically:** after a merge the owner pulls on the Mac mini and restarts
+  pm2. Agents in Actions get no dash secrets.
+
+### The cloud agent ([agent-pipeline](https://github.com/stevehetzl/agent-pipeline))
+
+- The owner labels an issue `agent`; the queue starts the implement workflow on it, one at a
+  time. The agent branches, changes, checks, and opens a PR labelled `agent-pr`.
+- Claude reviews every PR (`review-ok` or `review-changes`); revise answers or fixes findings;
+  repair fixes failed CI; resolve merges `main` into conflicting PRs; auto-merge merges once CI
+  passed and the review said `review-ok`. A PR touching a held path gets `needs-owner`: here
+  `.github/`, `ecosystem.config.cjs`, `scripts/pull-secrets.sh`, `config/`, `.gitignore`,
+  `package.json`. `hold` keeps any PR for the owner.
+- `agent-stuck` means it needs the owner; `agent-found` issues are follow-ups an agent filed.
+- Write issues for the agent with everything it needs in the body: it can't ask.
+- The agents' settings (checks, never-do rules, review focus, held paths) are the `with:`
+  inputs of the callers in `.github/workflows/`.
+- Agents never run `cli.js`, `tools.js call`, `bot.js`, the voice scripts or pm2, and never
+  read or write OneDrive or Dropbox paths.
 
 ## Detailed guides (read on demand)
 
