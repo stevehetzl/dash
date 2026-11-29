@@ -1,0 +1,41 @@
+# Made by agent-pipeline's bin/new-project.mjs; settings are the `with:` inputs.
+name: Revise
+
+on:
+  workflow_run:
+    workflows: [Review, CI]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+  id-token: write
+
+concurrency:
+  group: revise-${{ github.event.workflow_run.head_branch || inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  revise:
+    uses: stevehetzl/agent-pipeline/.github/workflows/revise.yml@v1
+    with:
+      pr: ${{ inputs.pr }}
+      node_version: '26'
+      checks: |
+        PUPPETEER_SKIP_DOWNLOAD=1 npm ci, then npm run lint and npm test. Until those scripts exist (the first issues add them), run node --check on every changed .js file. Never run cli.js, bot.js or tools.js call to check a change.
+      never: |
+        - Never run cli.js, `tools.js call`, bot.js, the voice scripts or pm2: they act on the owner's real accounts.
+        - Never call Telegram, Google, Plaid, Resend, the printer or web-push for real; tests use fakes passed in, never network calls.
+        - Never add secrets or real personal data (account numbers, emails, health data) to code, fixtures or logs, and never loosen the .gitignore rules for config/ and *.pem.
+        - Never read or write OneDrive or Dropbox paths.
+      project_number: 5
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      PROJECTS_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
