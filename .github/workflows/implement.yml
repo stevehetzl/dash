@@ -1,5 +1,6 @@
 # Made by agent-pipeline's bin/new-project.mjs; settings are the `with:` inputs.
 name: Implement
+run-name: 'Implement #${{ inputs.issue }}'
 
 on:
   workflow_dispatch:
