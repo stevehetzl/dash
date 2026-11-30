@@ -1,4 +1,12 @@
 // Dash dashapp — jobs/system config UI with SSE live updates.
+//
+// The entry module (web/index.html loads it as type="module"). Being split
+// into web/js/ an area at a time: shared helpers and areas already moved are
+// imported here; everything else still lives below.
+import { escapeHtml, attrEscape, fmtMoney, clampNum, encodePath, dirOf } from "./js/format.js";
+import { DAY_ORDER, timeToMinutes, minutesToTime, formatTime, formatDays, todayLocalISO, isoWithOffset } from "./js/time.js";
+import { parseCsv } from "./js/csv.js";
+import { loadCalendar } from "./js/calendar.js";
 
 // Disable browser scroll restoration so deep-linking to #messages doesn't
 // fight our scroll-to-bottom logic on reload.
@@ -11,8 +19,6 @@ const listEl = document.getElementById("jobs-list");
 const countEl = document.getElementById("jobs-count");
 const hideInactiveEl = document.getElementById("jobs-hide-inactive");
 const addJobBtn = document.getElementById("add-job-btn");
-
-const DAY_ORDER = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
 let jobsById = {};
 let activePromptEdit = null; // { el, jobId, isDirty, cancel, save }
@@ -52,31 +58,6 @@ listEl.addEventListener("click", (e) => {
 function setStatus(text, cls) {
   statusEl.textContent = text;
   statusEl.className = "status" + (cls ? " " + cls : "");
-}
-
-function timeToMinutes(t) {
-  if (!t) return Infinity;
-  const [h, m] = t.split(":").map(Number);
-  return h * 60 + (m || 0);
-}
-
-function formatTime(t) {
-  if (!t) return "";
-  const [h, m] = t.split(":").map(Number);
-  const period = h >= 12 ? "PM" : "AM";
-  const hh = ((h + 11) % 12) + 1;
-  return `${hh}:${String(m).padStart(2, "0")} ${period}`;
-}
-
-function formatDays(days) {
-  if (!days || days.length === 0) return null;
-  if (days.length === 7) return "daily";
-  const sorted = [...days].sort((a, b) => DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b));
-  // weekdays / weekends shortcuts
-  const set = new Set(sorted);
-  if (set.size === 5 && ["mon","tue","wed","thu","fri"].every((d) => set.has(d))) return "weekdays";
-  if (set.size === 2 && set.has("sat") && set.has("sun")) return "weekends";
-  return sorted.join(" · ");
 }
 
 async function updateJob(id, fields) {
@@ -1276,93 +1257,6 @@ function setTab(tab, { updatePath = true } = {}) {
   else stopRemindersPolling();
 }
 
-// ── Calendar ──────────────────────────────────────────
-const calendarListEl = document.getElementById("calendar-list");
-const calendarCountEl = document.getElementById("calendar-count");
-let calendarLastFetched = 0;
-
-function fmtCalDate(iso) {
-  const d = new Date(iso);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const evDate = new Date(d);
-  evDate.setHours(0, 0, 0, 0);
-  if (evDate.getTime() === today.getTime()) return "Today";
-  if (evDate.getTime() === tomorrow.getTime()) return "Tomorrow";
-  return d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
-}
-
-function fmtCalTime(iso) {
-  return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-
-function fmtCalRange(ev) {
-  if (ev.allDay) return "All day";
-  return `${fmtCalTime(ev.startDate)} – ${fmtCalTime(ev.endDate)}`;
-}
-
-function calSourceClass(ev) {
-  return ev.source === "google" ? "cal-google" : "cal-apple";
-}
-
-function renderCalendarEvent(ev) {
-  const loc = ev.location ? `<div class="cal-location">${escapeHtml(ev.location)}</div>` : "";
-  return `
-    <div class="cal-event ${calSourceClass(ev)}${ev.allDay ? " cal-allday" : ""}">
-      <div class="cal-time">${fmtCalRange(ev)}</div>
-      <div class="cal-details">
-        <div class="cal-summary">${escapeHtml(ev.summary || "(no title)")}</div>
-        ${loc}
-        <div class="cal-meta">${escapeHtml(ev.calendar)}</div>
-      </div>
-    </div>
-  `;
-}
-
-function renderCalendar(events) {
-  calendarCountEl.textContent = events.length ? `${events.length} event${events.length === 1 ? "" : "s"}` : "";
-  if (events.length === 0) {
-    calendarListEl.innerHTML = `<div class="empty">No upcoming events.</div>`;
-    return;
-  }
-  // Group events by date
-  const groups = new Map();
-  for (const ev of events) {
-    const key = fmtCalDate(ev.startDate);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(ev);
-  }
-  let html = "";
-  for (const [day, evs] of groups) {
-    html += `<div class="cal-day-group">`;
-    html += `<div class="cal-day-label">${escapeHtml(day)}</div>`;
-    html += evs.map(renderCalendarEvent).join("");
-    html += `</div>`;
-  }
-  calendarListEl.innerHTML = html;
-}
-
-async function loadCalendar() {
-  if (Date.now() - calendarLastFetched < 120_000 && calendarListEl.querySelector(".cal-event")) return;
-  const hasExisting = !!calendarListEl.querySelector(".cal-event");
-  if (!hasExisting) {
-    calendarListEl.innerHTML = `<div class="empty">Loading…</div>`;
-  }
-  try {
-    const res = await fetch("/api/calendar?days=7", { cache: "no-store" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-    calendarLastFetched = Date.now();
-    renderCalendar(data.events || []);
-  } catch (err) {
-    if (!hasExisting) {
-      calendarListEl.innerHTML = `<div class="empty">Failed to load: ${escapeHtml(err.message)}</div>`;
-    }
-  }
-}
-
 // Let a textarea grow with its content instead of scrolling inside a fixed box.
 function autoGrowTextarea(ta) {
   const fit = () => {
@@ -2050,17 +1944,6 @@ timelineOrientationBtn.addEventListener("click", () => {
   renderTimelineViz();
 });
 
-function todayLocalISO() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-function isoWithOffset(iso, days) {
-  const [y, m, d] = iso.split("-").map(Number);
-  const dt = new Date(y, m - 1, d + days);
-  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
-}
-
 function refreshTimelineButtons() {
   const hasInvalid = !!timelineListEl.querySelector(".invalid");
   timelineSaveBtn.disabled = !timelineDirty || hasInvalid;
@@ -2189,17 +2072,8 @@ let timelineDrag = null;
 let timelineVizFrozenRange = null;
 let timelineDragFrame = null;
 
-function minutesToTime(min) {
-  const m = Math.round(min);
-  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-}
-
 function snapDragMinutes(min) {
   return Math.round(min / TIMELINE_DRAG_SNAP_MIN) * TIMELINE_DRAG_SNAP_MIN;
-}
-
-function clampNum(v, lo, hi) {
-  return Math.min(Math.max(v, lo), hi);
 }
 
 /** Pointer position → minutes on whichever axis the current orientation uses. */
@@ -2998,10 +2872,6 @@ const financesCountEl = document.getElementById("finances-count");
 const financesSummaryEl = document.getElementById("finances-summary");
 let financesLastFetched = 0;
 
-function fmtMoney(n) {
-  return (n < 0 ? "−" : "") + "$" + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
 function renderFinMonth(month) {
   const netClass = month.net >= 0 ? "fin-positive" : "fin-negative";
   let html = `<div class="fin-month">`;
@@ -3488,10 +3358,6 @@ async function completeReminder(id, el) {
   }
 }
 
-function attrEscape(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-
 function isPdfPath(p) {
   return typeof p === "string" && p.toLowerCase().endsWith(".pdf");
 }
@@ -3547,17 +3413,6 @@ async function renderPdf(path) {
   }
 }
 
-// Paths are encoded a segment at a time — a file name is free to contain a
-// character that would otherwise read as a separator.
-function encodePath(p) {
-  return p.split("/").map(encodeURIComponent).join("/");
-}
-
-function dirOf(path) {
-  const i = path.lastIndexOf("/");
-  return i === -1 ? "" : path.slice(0, i);
-}
-
 // Images a markdown file names by relative path. Everything resolves against
 // dashbook/ — the file's own path says where in it we're standing — so one
 // asset endpoint serves the lot. A `../` that would climb out of dashbook has
@@ -3605,49 +3460,6 @@ function highlightJson(text) {
       return `<span class="${cls}">${match}</span>`;
     }
   );
-}
-
-// RFC-4180-ish CSV parser. Handles quoted fields, escaped quotes, commas and
-// newlines inside quotes, and both LF/CRLF line endings.
-function parseCsv(text) {
-  const rows = [];
-  let row = [];
-  let field = "";
-  let inQuotes = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (inQuotes) {
-      if (c === '"') {
-        if (text[i + 1] === '"') { field += '"'; i++; }
-        else inQuotes = false;
-      } else {
-        field += c;
-      }
-    } else {
-      if (c === '"') {
-        inQuotes = true;
-      } else if (c === ",") {
-        row.push(field); field = "";
-      } else if (c === "\n" || c === "\r") {
-        row.push(field); field = "";
-        rows.push(row); row = [];
-        if (c === "\r" && text[i + 1] === "\n") i++;
-      } else {
-        field += c;
-      }
-    }
-  }
-  // Flush the last field/row unless we ended on a newline.
-  if (field.length > 0 || row.length > 0) {
-    row.push(field);
-    rows.push(row);
-  }
-  // Drop trailing empty row (trailing newline case).
-  if (rows.length > 0) {
-    const last = rows[rows.length - 1];
-    if (last.length === 1 && last[0] === "") rows.pop();
-  }
-  return rows;
 }
 
 const NUMERIC_CELL_RE = /^-?\$?\d{1,3}(,\d{3})*(\.\d+)?%?$|^-?\d+(\.\d+)?$/;
@@ -9396,10 +9208,6 @@ document.addEventListener("pointercancel", () => endFoodDrag(false));
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") endFoodDrag(false);
 });
-
-function escapeHtml(s) {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
 
 function getActiveFile() {
   return currentTab === "library" && currentLibraryPath ? `dashbook/${currentLibraryPath}` : null;

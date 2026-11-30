@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { createAreas, buildRoutes } from "../src/server/index.js";
 import { createRouter, createRequestHandler, routeMatches } from "../src/server/router.js";
 import { createAuthCheck } from "../src/server/http.js";
+import { createDashappArea } from "../src/server/routes/dashapp.js";
+import { fileURLToPath } from "node:url";
 
 // Fakes only: building the table must not read, watch or call anything.
 function fakeDeps() {
@@ -260,4 +262,21 @@ test("with no token set, only loopback is authorized", () => {
   assert.equal(isAuthorized(fakeReq({ remoteAddress: "127.0.0.1" })), true);
   assert.equal(isAuthorized(fakeReq({ remoteAddress: "192.168.1.20" })), false);
   assert.equal(isAuthorized(fakeReq({ remoteAddress: "192.168.1.20", headers: { "x-dash-token": "" } })), false);
+});
+
+// ── The dashapp's static files ──
+
+// The dashapp is ES modules: a browser refuses to run a module served without a
+// JavaScript MIME type, so the entry and everything under web/js/ must get one.
+// Reads this repo's own web/ — no personal data.
+test("the dashapp's modules are served as JavaScript", async () => {
+  const rootDir = fileURLToPath(new URL("..", import.meta.url));
+  const { routes } = createDashappArea({ rootDir, onedrivePath: "/nonexistent/onedrive" });
+  const web = routes.find((r) => r.name === "dashapp.web");
+  for (const url of ["/web/app.js?v=abc", "/web/js/format.js", "/web/js/calendar.js"]) {
+    const res = fakeRes();
+    await web.handler(fakeReq({ url }), res, url);
+    assert.equal(res.status, 200, url);
+    assert.match(res.headers["Content-Type"], /^application\/javascript/, url);
+  }
 });

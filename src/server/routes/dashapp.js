@@ -35,7 +35,9 @@ export function createDashappArea({ rootDir, onedrivePath }) {
       let html = (await fsReadFile(join(WEB_DIR, "index.html"))).toString();
       // Cache-bust /web/app.js and /web/styles.css with their mtime so iOS
       // PWAs (which keep WebKit's disk cache across force-quits) always
-      // pick up new JS/CSS as soon as the file changes on disk.
+      // pick up new JS/CSS as soon as the file changes on disk. The modules
+      // app.js imports from web/js/ can't carry a ?v=; they rely on the
+      // no-cache that serveStatic sends, which makes the browser revalidate.
       const versioned = await Promise.all(
         ["app.js", "styles.css"].map(async (f) => {
           const st = await fsStat(join(WEB_DIR, f)).catch(() => null);

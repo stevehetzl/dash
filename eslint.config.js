@@ -43,17 +43,21 @@ export default [
       globals: { ...globals.node },
     },
   },
-  // The dashapp front end: classic browser scripts loaded by web/index.html.
+  // The dashapp front end: ES modules in the browser — web/app.js (the entry,
+  // loaded by web/index.html as type="module") and what it imports from web/js/.
+  // marked and pdfjsLib come from classic CDN scripts loaded before it.
   {
     files: ["web/**/*.js"],
     languageOptions: {
-      sourceType: "script",
+      sourceType: "module",
       globals: { ...globals.browser, marked: "readonly", pdfjsLib: "readonly" },
     },
   },
+  // The service worker is registered as a classic script, not a module.
   {
     files: ["web/sw.js"],
     languageOptions: {
+      sourceType: "script",
       globals: { ...globals.serviceworker },
     },
   },
