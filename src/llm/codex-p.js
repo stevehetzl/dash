@@ -9,16 +9,24 @@ const DEFAULT_TIMEOUT_MS = 5 * 60 * 1000;
 const MAX_OUTPUT_BYTES = 10 * 1024 * 1024;
 const DASH_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
-const USAGE_DIR = process.env.ONEDRIVE_PATH
-  ? join(process.env.ONEDRIVE_PATH, "dashbook", "data", "reports", "codex-p")
-  : null;
+/**
+ * Where usage logs go, or null with no ONEDRIVE_PATH. Read when called, not at
+ * import: bot.js imports this module before setup.js loads config/.env.
+ */
+export function usageDir() {
+  return process.env.ONEDRIVE_PATH
+    ? join(process.env.ONEDRIVE_PATH, "dashbook", "data", "reports", "codex-p")
+    : null;
+}
 
-async function logUsage(event) {
-  if (!USAGE_DIR) return;
+/** Append one run's usage event to `<usageDir>/<YYYY-MM-DD>.jsonl`; no-op without a dir. */
+export async function logUsage(event) {
+  const dir = usageDir();
+  if (!dir) return;
   try {
-    await mkdir(USAGE_DIR, { recursive: true });
+    await mkdir(dir, { recursive: true });
     const date = event.ts.slice(0, 10);
-    await appendFile(join(USAGE_DIR, `${date}.jsonl`), JSON.stringify(event) + "\n", "utf-8");
+    await appendFile(join(dir, `${date}.jsonl`), JSON.stringify(event) + "\n", "utf-8");
   } catch (err) {
     console.warn(`   ⚠️  codex-p usage log failed: ${err.message}`);
   }
