@@ -1,6 +1,6 @@
 // The Planner tab: the day's timeline (an editor list plus the day chart),
 // dragging blocks in the chart, copying a day and syncing from the calendar.
-// setTab in web/app.js calls loadTimeline the first time the tab opens.
+// setTab in web/js/nav.js calls loadTimeline the first time the tab opens.
 import { escapeHtml, attrEscape } from "./format.js";
 import { timeToMinutes, minutesToTime, todayLocalISO, isoWithOffset } from "./time.js";
 import {

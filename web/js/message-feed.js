@@ -3,7 +3,7 @@
 // Telegram (/api/messages). Both load the latest messages, page back through
 // history with "Load earlier messages", and follow live updates over SSE.
 // The markup is built in message-feed-format.js; this module fetches and puts
-// it on screen. app.js creates one feed per tab; setTab calls its methods.
+// it on screen. chat.js creates one feed per tab; setTab calls its methods.
 import { escapeHtml } from "./format.js";
 import { feedCountLabel, renderFeedHtml } from "./message-feed-format.js";
 

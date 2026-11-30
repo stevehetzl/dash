@@ -1,5 +1,5 @@
 // The Email tabs: Personal, Professional and Dash's own inbox, one reader each.
-// setTab in web/app.js calls loadEmailTab on every visit; each tab keeps its own
+// setTab in web/js/nav.js calls loadEmailTab on every visit; each tab keeps its own
 // two-minute TTL, so coming back inside it shows what's already there.
 //
 // A reader over the last 200 of each inbox, and nothing else: no sending, no

@@ -25,7 +25,7 @@ import {
 // one into a day (see logAddRow). Days that already hold one still
 // render it and still total it — this only stops new ones being added.
 //
-// app.js hides the Groups tab off this flag rather than in the markup so the one
+// nav.js hides the Groups tab off this flag rather than in the markup so the one
 // flag covers both, and so everything downstream of tabBtns — the page/tab maps,
 // the home grid, path routing — drops the tab without being told about it separately.
 export const SAVED_GROUPS_ENABLED = false;

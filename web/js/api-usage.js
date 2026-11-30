@@ -1,7 +1,7 @@
 // ── API Usage ────────────────────────────────────────
 // Spend per day and per month. The markup is built in api-usage-format.js;
 // this module fetches, puts it on screen and handles picking a month.
-// setTab (app.js) calls loadApiUsage.
+// setTab (nav.js) calls loadApiUsage.
 import { escapeHtml } from "./format.js";
 import { renderApiUsageHtml } from "./api-usage-format.js";
 
