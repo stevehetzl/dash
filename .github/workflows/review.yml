@@ -19,6 +19,7 @@ jobs:
   review:
     uses: stevehetzl/agent-pipeline/.github/workflows/review.yml@v1
     with:
+      max_turns: 60 # big refactors ran out at 40 (#22)
       focus: |
         - Secrets or personal data (account numbers, emails, health data) in code, test fixtures or log lines.
         - New side effects in code paths that had none, or a side effect that runs at import time.
