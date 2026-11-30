@@ -10,7 +10,8 @@ import { startWeatherCsvExport } from "./weather-csv-export.js";
 import { startCalendarHistoryExport } from "./calendar-history-export.js";
 import { startCalendarPlannerSync } from "./calendar-planner-sync.js";
 
-const SYSTEM_CONFIG_PATHS = [
+// Resolved when used, not at import, so importing this module reads nothing from the env.
+const systemConfigPaths = () => [
   `${process.env.ONEDRIVE_PATH}/dashbook/dash/config/JOBS_SYSTEM.json`,
   `${process.env.ONEDRIVE_PATH}/dashbook/dash/config/jobs_system.json`,
 ];
@@ -26,8 +27,9 @@ function createHandler() {
 // defaults — used by the live poll, so a half-synced file can't re-enable jobs.
 async function readSystemConfig({ strict = false } = {}) {
   try {
-    let configPath = SYSTEM_CONFIG_PATHS[0];
-    for (const path of SYSTEM_CONFIG_PATHS) {
+    const paths = systemConfigPaths();
+    let configPath = paths[0];
+    for (const path of paths) {
       try {
         const info = await stat(path);
         if (info.isFile()) {
