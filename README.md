@@ -14,7 +14,7 @@ Dash is an always-on assistant that I built and run at home. It pairs an LLM age
 - **Tool-using LLM agent.** Dash has about 30 tools across 7 plugin-style providers. The agent chooses which tools to call to finish a request.
 - **Human-in-the-loop edits.** When the AI proposes changes to nutrition data or files, it shows them as a reviewable diff. Nothing is written until I approve it.
 - **Self-hosted and private.** Dash runs on my own hardware under pm2, and the dashboard is only reachable over my Tailscale network. My personal data never goes to a third-party host.
-- **Installable PWA.** The dashboard can be installed on a phone and supports push notifications.
+- **Installable PWA.** The dashboard can be installed on a phone's home screen.
 
 ---
 
@@ -104,7 +104,7 @@ MacBook   │  Browser (dashboard)       ─┤            Tailscale Serve      
 ```
 
 - **Mac mini (the server):** Dash runs here 24/7. **Tailscale Serve** puts the dashboard and API behind an automatically provisioned HTTPS certificate on the Mac mini's private network name, and pm2 runs it as a managed process (`dash-tailscale`) so it survives reboots. Funnel (public sharing) is explicitly disabled.
-- **iPhone:** opens the dashboard as an installed web app with push notifications. A **Siri Shortcut** records a voice command, sends it over the private network, and speaks Dash's reply through the phone or AirPods.
+- **iPhone:** opens the dashboard as an installed web app. A **Siri Shortcut** records a voice command, sends it over the private network, and speaks Dash's reply through the phone or AirPods.
 - **MacBook Pro:** uses the dashboard in a browser and runs its own **"Hey Dash" voice client**. It catches the wake word, transcribes on the laptop, sends the text to the Mac mini's agent, and the Mac mini calls back to the laptop to speak the reply.
 - **Defense in depth:** besides network-level access control, the Dash server trusts only requests that originate on the Mac mini itself (including the Tailscale Serve proxy). Every other caller must present a shared-secret token or is rejected with a 401.
 
@@ -161,7 +161,7 @@ All of this remains in the project's git history.
 - **Runtime:** Node.js (ES modules) under **pm2** on a Mac mini that is always on
 - **Agent:** an LLM agent with a dynamic tool roster in its system prompt. Full tool schemas are loaded only when needed, which keeps prompts small.
 - **Tool providers:** plugins discovered automatically from `src/tools/*/skill.js`. Adding a capability means adding one module.
-- **Frontend:** plain HTML, CSS and JavaScript with no framework or build step, plus a service worker for push notifications
+- **Frontend:** plain HTML, CSS and JavaScript with no framework or build step
 - **Voice:** Python (Porcupine wake word, Whisper speech-to-text, macOS text-to-speech) with one listener thread per room
 - **Networking:** Tailscale Serve, so the dashboard is private to my tailnet. Any caller that isn't on the machine itself must send a shared-secret header.
 - **Secrets:** kept out of the repo and synced into place at startup
@@ -170,7 +170,7 @@ All of this remains in the project's git history.
 
 ## Tech Stack
 
-`Node.js` · `JavaScript` · `Python` · `LLM agents / tool use` · `OpenAI Codex` · `Vision models` · `MCP` · `Plaid API` · `Google APIs` · `Puppeteer` · `Telegram Bot API` · `Whisper` · `Picovoice Porcupine` · `Web Push / PWA` · `Tailscale / WireGuard` · `pm2` · `macOS`
+`Node.js` · `JavaScript` · `Python` · `LLM agents / tool use` · `OpenAI Codex` · `Vision models` · `MCP` · `Plaid API` · `Google APIs` · `Puppeteer` · `Telegram Bot API` · `Whisper` · `Picovoice Porcupine` · `PWA` · `Tailscale / WireGuard` · `pm2` · `macOS`
 
 ---
 

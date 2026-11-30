@@ -53,12 +53,4 @@ export default [
       globals: { ...globals.browser, marked: "readonly", pdfjsLib: "readonly" },
     },
   },
-  // The service worker is registered as a classic script, not a module.
-  {
-    files: ["web/sw.js"],
-    languageOptions: {
-      sourceType: "script",
-      globals: { ...globals.serviceworker },
-    },
-  },
 ];
