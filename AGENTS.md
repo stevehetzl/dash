@@ -13,9 +13,9 @@ GitHub: `git@github.com:stevehetzl/dash.git`.
 
 ## Always applies
 
-- **No test or lint suite yet** (ESLint + `node --test` are being added, issues on the board).
-  Until `npm run lint` / `npm test` exist, validate JS with `node --check <file>`; never claim
-  tests ran or passed. Tests cover pure logic only and use fakes passed in for every outside
+- **Lint and test** with `npm run lint` (ESLint, `eslint.config.js`) and `npm test`
+  (`node --test`: `test/**/*.test.js`). Both must pass; report what you actually ran, never claim
+  a check you didn't run. Tests cover pure logic only and use fakes passed in for every outside
   service (Telegram, Google, Plaid, Resend, printing, web-push): never a real call, never real
   env vars or personal data in fixtures.
 - **`cli.js` and the integration tools do real things** — send email, create reminders/calendar
@@ -41,7 +41,9 @@ pm2 restart dash-bot     # apply code changes to the running bot
 pm2 logs dash-bot        # logs   ·   pm2 status   # health
 node cli.js chat "…"     # exercise the full agent; also gcal / gdrive / gtasks subcommands
 node tools.js list       # the tools the agent has; call/help run one (see architecture.md)
-node --check <file.js>   # syntax-check a change (there is no test suite)
+npm run lint             # ESLint over the repo (must exit 0)
+npm test                 # unit tests via node --test (test/**/*.test.js)
+node --check <file.js>   # quick syntax-check of a single file
 ```
 
 To exercise an existing capability (weather, reminders, calendar, file ops, Google, finances),
