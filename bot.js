@@ -346,10 +346,6 @@ function isAuthorizedRequest(req) {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-// Tracks which room/device the last voice command came from.
-// Used later for TTS so Dash responds to the right speaker.
-export let lastVoiceRoom = null;
-
 // ── Dashapp (web UI) ───────────────────────────────────
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 const WEB_DIR = resolve(__dirname, "web");
@@ -2621,7 +2617,6 @@ createServer(async (req, res) => {
       return;
     }
 
-    lastVoiceRoom = room;
     const voiceSource = isPhoneVoice ? "phone" : isRoomVoice ? "room" : (sync || ttsUrl) ? "phone" : "room";
     const config = _readConfig();
     const silentMode = config[`silent_${voiceSource}`] || silent;

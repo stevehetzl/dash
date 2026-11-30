@@ -90,15 +90,6 @@ export async function createNote(title, body, folderName) {
   return JSON.parse(raw);
 }
 
-export async function deleteNote(noteId) {
-  await runJxa(`
-    const app = Application("Notes");
-    const note = app.notes.byId(${JSON.stringify(noteId)});
-    app.delete(note);
-    "ok";
-  `);
-}
-
 export async function searchNotes(query) {
   const raw = await runJxa(`
     const app = Application("Notes");
