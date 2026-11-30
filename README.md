@@ -1,4 +1,4 @@
-# Dash
+# <img src="avatars/dash7.png" alt="" width="48" align="top"> Dash
 
 **A self-hosted personal AI assistant running on a Mac mini.**
 
