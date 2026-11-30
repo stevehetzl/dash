@@ -9,6 +9,7 @@ import { parseCsv } from "./js/csv.js";
 import { loadCalendar } from "./js/calendar.js";
 import { loadFinances } from "./js/finances.js";
 import { loadApiUsage } from "./js/api-usage.js";
+import { createMessageFeed } from "./js/message-feed.js";
 
 // Disable browser scroll restoration so deep-linking to #messages doesn't
 // fight our scroll-to-bottom logic on reload.
@@ -1238,14 +1239,14 @@ function setTab(tab, { updatePath = true } = {}) {
   if (tab === "groups" && !groupsLoaded) loadGroups();
   if (tab === "food-logs" && !logsLoaded) loadLogs();
   if (tab === "chat") {
-    if (!chatLoaded) loadChat();
-    scheduleScrollChatToBottom();
+    if (!chatFeed.isLoaded()) chatFeed.load();
+    chatFeed.scheduleScrollToBottom();
   } else if (tab === "telegram") {
-    if (!messagesLoaded) loadMessages();
+    if (!messagesFeed.isLoaded()) messagesFeed.load();
     // Always jump to newest when navigating to the tab. If messages aren't
-    // loaded yet, renderMessages() will trigger another scroll once content
+    // loaded yet, rendering them will trigger another scroll once content
     // arrives.
-    scheduleScrollMessagesToBottom();
+    messagesFeed.scheduleScrollToBottom();
   }
   if (tab === "finances") loadFinances();
   if (tab === "api-usage") loadApiUsage();
@@ -2870,193 +2871,29 @@ reviewDateInput.addEventListener("change", () => {
 
 // Finances and API Usage live in web/js/finances.js and web/js/api-usage.js.
 
-// ── Chat (dashapp-only, no Telegram) ──────────────────
-const chatListEl = document.getElementById("chat-list");
-const chatCountEl = document.getElementById("chat-count");
-let chatLoaded = false;
-let chatTotalCount = 0;
-let chatCurrentCount = 0;
+// ── Chat (dashapp-only, no Telegram) + Messages (Telegram history) ──
+// Both live in js/message-feed.js; setTab loads them and scrolls to the newest.
+const chatFeed = createMessageFeed({
+  endpoint: "/api/chat",
+  listEl: document.getElementById("chat-list"),
+  countEl: document.getElementById("chat-count"),
+  loadMoreId: "load-more-chat",
+  logName: "chat",
+  scrollEl: mainEl,
+  isVisible: () => currentTab === "chat",
+});
+chatFeed.connectStream();
 
-function scrollChatToBottom() {
-  if (currentTab !== "chat") return;
-  mainEl.scrollTop = mainEl.scrollHeight;
-}
-
-function scheduleScrollChatToBottom() {
-  if (currentTab !== "chat") return;
-  requestAnimationFrame(() => {
-    scrollChatToBottom();
-    requestAnimationFrame(scrollChatToBottom);
-  });
-  setTimeout(scrollChatToBottom, 100);
-  setTimeout(scrollChatToBottom, 350);
-}
-
-function renderChat(messages, total, { scrollToBottom = true } = {}) {
-  if (total != null) chatTotalCount = total;
-  chatCurrentCount = messages.length;
-  chatCountEl.textContent = messages.length ? `${messages.length}${chatTotalCount > messages.length ? " / " + chatTotalCount : ""}` : "";
-  if (messages.length === 0) {
-    chatListEl.innerHTML = `<div class="empty">No messages yet.</div>`;
-    return;
-  }
-  const loadMoreHtml = chatTotalCount > messages.length
-    ? `<button class="load-more-btn" id="load-more-chat">Load earlier messages</button>`
-    : "";
-  chatListEl.innerHTML = loadMoreHtml + messages
-    .map((m) => {
-      const cls = m.from === "user" ? "from-user" : "from-dash";
-      const who = m.from === "user" ? "You" : "Dash";
-      const when = m.ts ? new Date(m.ts).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
-      return `<div class="msg ${cls}"><div class="msg-meta">${who}${when ? " · " + escapeHtml(when) : ""}</div><div class="msg-text"></div></div>`;
-    })
-    .join("");
-  const items = chatListEl.querySelectorAll(".msg-text");
-  messages.forEach((m, i) => {
-    const text = m.text || "";
-    items[i].innerHTML = window.marked ? window.marked.parse(text) : escapeHtml(text);
-  });
-  const loadMoreBtn = document.getElementById("load-more-chat");
-  if (loadMoreBtn) {
-    loadMoreBtn.addEventListener("click", () => loadMoreChat());
-  }
-  if (scrollToBottom) scheduleScrollChatToBottom();
-}
-
-async function loadMoreChat() {
-  const nextLimit = Math.min(chatCurrentCount + 50, chatTotalCount);
-  try {
-    const res = await fetch(`/api/chat?limit=${nextLimit}`, { cache: "no-store" });
-    if (!res.ok) return;
-    const data = await res.json();
-    renderChat(data.messages || [], data.total, { scrollToBottom: false });
-  } catch (err) {
-    console.error("Load more chat failed:", err);
-  }
-}
-
-async function loadChat() {
-  try {
-    const res = await fetch("/api/chat", { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    chatLoaded = true;
-    renderChat(data.messages || [], data.total);
-  } catch (err) {
-    chatListEl.innerHTML = `<div class="empty">Failed to load: ${err.message}</div>`;
-  }
-}
-
-function connectChatStream() {
-  const es = new EventSource("/api/chat/stream");
-  es.addEventListener("update", (e) => {
-    try {
-      const data = JSON.parse(e.data);
-      chatLoaded = true;
-      renderChat(data.messages || [], data.total);
-    } catch (err) { console.error("chat stream parse error", err); }
-  });
-  es.addEventListener("error", () => { /* auto-reconnect */ });
-}
-connectChatStream();
-
-// ── Messages (Telegram history) ────────────────────────
-const messagesListEl = document.getElementById("messages-list");
-const messagesCountEl = document.getElementById("messages-count");
-let messagesLoaded = false;
-let messagesTotalCount = 0; // total messages on server
-let messagesCurrentCount = 0; // how many we're currently showing
-
-function scrollMessagesToBottom() {
-  // <main> is the scroll container now. Only scroll if the messages tab is
-  // actually visible — otherwise SSE background updates would hijack the
-  // scroll position of another tab.
-  if (currentTab !== "telegram") return;
-  mainEl.scrollTop = mainEl.scrollHeight;
-}
-
-// Schedule several scroll attempts to survive late layout shifts (font load,
-// sticky header settling, deep-link scroll restoration, etc.).
-function scheduleScrollMessagesToBottom() {
-  if (currentTab !== "telegram") return;
-  requestAnimationFrame(() => {
-    scrollMessagesToBottom();
-    requestAnimationFrame(scrollMessagesToBottom);
-  });
-  setTimeout(scrollMessagesToBottom, 100);
-  setTimeout(scrollMessagesToBottom, 350);
-}
-
-function renderMessages(messages, total, { scrollToBottom = true } = {}) {
-  if (total != null) messagesTotalCount = total;
-  messagesCurrentCount = messages.length;
-  messagesCountEl.textContent = messages.length ? `${messages.length}${messagesTotalCount > messages.length ? " / " + messagesTotalCount : ""}` : "";
-  if (messages.length === 0) {
-    messagesListEl.innerHTML = `<div class="empty">No messages yet.</div>`;
-    return;
-  }
-  // "Load more" button at top when there's more history
-  const loadMoreHtml = messagesTotalCount > messages.length
-    ? `<button class="load-more-btn" id="load-more-msgs">Load earlier messages</button>`
-    : "";
-  messagesListEl.innerHTML = loadMoreHtml + messages
-    .map((m) => {
-      const cls = m.from === "user" ? "from-user" : "from-dash";
-      const who = m.from === "user" ? "You" : "Dash";
-      const when = m.ts ? new Date(m.ts).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
-      const imageHtml = m.image ? `<img src="${escapeHtml(m.image)}" class="msg-image" loading="lazy">` : "";
-      return `<div class="msg ${cls}"><div class="msg-meta">${who}${when ? " · " + escapeHtml(when) : ""}</div>${imageHtml}<div class="msg-text"></div></div>`;
-    })
-    .join("");
-  const items = messagesListEl.querySelectorAll(".msg-text");
-  messages.forEach((m, i) => {
-    const text = m.text || "";
-    items[i].innerHTML = window.marked ? window.marked.parse(text) : escapeHtml(text);
-  });
-  // Wire up "load more" button
-  const loadMoreBtn = document.getElementById("load-more-msgs");
-  if (loadMoreBtn) {
-    loadMoreBtn.addEventListener("click", () => loadMoreMessages());
-  }
-  // Scroll to newest — skip when user is browsing history
-  if (scrollToBottom) scheduleScrollMessagesToBottom();
-}
-
-async function loadMoreMessages() {
-  const nextLimit = Math.min(messagesCurrentCount + 50, messagesTotalCount);
-  try {
-    const res = await fetch(`/api/messages?limit=${nextLimit}`, { cache: "no-store" });
-    if (!res.ok) return;
-    const data = await res.json();
-    renderMessages(data.messages || [], data.total, { scrollToBottom: false });
-  } catch (err) {
-    console.error("Load more messages failed:", err);
-  }
-}
-
-async function loadMessages() {
-  try {
-    const res = await fetch("/api/messages", { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    messagesLoaded = true;
-    renderMessages(data.messages || [], data.total);
-  } catch (err) {
-    messagesListEl.innerHTML = `<div class="empty">Failed to load: ${err.message}</div>`;
-  }
-}
-
-function connectMessagesStream() {
-  const es = new EventSource("/api/messages/stream");
-  es.addEventListener("update", (e) => {
-    try {
-      const data = JSON.parse(e.data);
-      messagesLoaded = true;
-      renderMessages(data.messages || [], data.total);
-    } catch (err) { console.error("messages stream parse error", err); }
-  });
-  es.addEventListener("error", () => { /* auto-reconnect */ });
-}
+const messagesFeed = createMessageFeed({
+  endpoint: "/api/messages",
+  listEl: document.getElementById("messages-list"),
+  countEl: document.getElementById("messages-count"),
+  loadMoreId: "load-more-msgs",
+  showImages: true,
+  logName: "messages",
+  scrollEl: mainEl,
+  isVisible: () => currentTab === "telegram",
+});
 
 // ── Reminders ──────────────────────────────────────────
 const remindersListEl = document.getElementById("reminders-list");
@@ -9193,7 +9030,7 @@ window.addEventListener("popstate", routeFromPath);
 
 connectLibraryStream();
 connectRemindersStream();
-connectMessagesStream();
+messagesFeed.connectStream();
 
 // ── Tab scroll hint ────────────────────────────────────
 (function setupTabsScroll() {
