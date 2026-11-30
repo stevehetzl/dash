@@ -2,7 +2,9 @@
 
 Real paths (the canonical index is `AGENTS.md`; read this when working in the code).
 
-- `bot.js` — entry point: Telegram bot, HTTP server (dashapp + voice endpoints), scheduled jobs. Runs under pm2 as **`dash-bot`**.
+- `bot.js` — entry point: startup and wiring. Sets up the Telegram bot, starts the scheduled jobs and the HTTP server. Runs under pm2 as **`dash-bot`**.
+- `src/server/` — the HTTP server (dashapp + its API + voice endpoints). `index.js` builds the server; `router.js` is the route table (method + path/prefix → handler; authorization runs first); `routes/<area>.js` hold the handlers by area (dashapp, jobs, library, nutrition, reminders, conversation, planner, email, finances, voice). Handlers get what they need passed in (agent, deliver, conversations, services, paths). `test/server-routes.test.js` lists every route — add new ones there.
+- `src/conversations.js` — the Telegram/voice and dashapp-chat transcripts, `recentTurns()` and `/clear` cutoffs; shared by the Telegram handlers and the server.
 - `cli.js` — run Dash capabilities directly for dev/testing (`chat`, `gcal`, `gdrive`, `gtasks`).
 - `tools.js` — the shell bridge the agent calls its tools through (see below).
 - `src/setup.js` — loads `config/.env`, unsets `ANTHROPIC_API_KEY`, builds services (FileManager, Google managers, etc.).
@@ -13,9 +15,9 @@ Real paths (the canonical index is `AGENTS.md`; read this when working in the co
   - `one-shot.js` — text-in/out helper with no tools (TTS, email triage).
   - `dash-mcp-server.js`, `json-schema-to-zod.js` — stdio MCP bridge. **Currently unused** (see below); kept for if/when `codex exec` supports MCP.
 - `src/tools/loader.js` — discovers tool providers at `src/tools/<name>/skill.js`. Each exports `{ name, tools, systemPrompt, requires?, createHandler, start? }`. Tool providers include apple, google-*, gmail, plaid, oura, weather, onedrive, dynamic-jobs, web, browser, printer, and others — run `node tools.js list` for the current set.
-- `web/` — dashapp (served by `bot.js`). `voice/` — Python voice listener (pm2 `dash-voice`).
+- `web/` — dashapp (served by `src/server/`). `voice/` — Python voice listener (pm2 `dash-voice`).
 - `config/.env` — secrets + flags. Gitignored; copied from `Dropbox/dropbox/secret/dash/` by `npm run secrets:pull` (`scripts/pull-secrets.sh`, run automatically on `pm2:boot`/`pm2:start`/`pm2:restart`). Edit the Dropbox copy — local edits are overwritten on the next pull. Never commit it; the repo is public. `config/.env.example` lists the keys.
-- HTTP server (`bot.js`, port 3001, binds `0.0.0.0`) — loopback callers are trusted (local voice listener, Tailscale Serve);
+- HTTP server (`src/server/`, started by `bot.js`, port 3001, binds `0.0.0.0`) — loopback callers are trusted (local voice listener, Tailscale Serve);
   any other caller must send `X-Dash-Token: $DASH_HTTP_TOKEN` or gets a 401.
 
 > `src/tools/<name>/skill.js` modules are **runtime tool providers**, not agent skills.
@@ -63,8 +65,9 @@ Runtime flags worth knowing (`src/llm/codex-p.js`):
 
 ## Conversation memory
 
-Each run is a fresh process, so continuity is replay: `bot.js` passes the tail of the
-channel's transcript (`recentTurns()`) into `agent.chat(..., { history })`, and
+Each run is a fresh process, so continuity is replay: the Telegram handlers in `bot.js` and the
+server's chat/voice routes pass the tail of the channel's transcript
+(`recentTurns()` in `src/conversations.js`) into `agent.chat(..., { history })`, and
 `_formatHistory()` renders it under `## Recent conversation` within a character budget.
 
 - Telegram and voice replay `dashbook/data/telegram.json`; dashapp chat replays `chat.json`.
