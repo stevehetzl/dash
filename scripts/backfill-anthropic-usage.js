@@ -4,7 +4,6 @@
 import dotenv from "dotenv";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 dotenv.config({ path: new URL("../config/.env", import.meta.url) });
 

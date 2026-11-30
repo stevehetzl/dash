@@ -361,7 +361,6 @@ const SYSTEM_JOBS_PATHS = [
   join(process.env.ONEDRIVE_PATH, "dashbook", "dash", "config", "jobs_system.json"),
 ];
 const NOTEBOOK_DIR = `${process.env.ONEDRIVE_PATH}/dashbook`;
-const DASH_DIR = `${process.env.ONEDRIVE_PATH}/dashbook/dash`;
 const PNC_REPORTS_DIR = `${process.env.ONEDRIVE_PATH}/dashbook/data/reports/pnc`;
 const TIMELINE_DIR = `${process.env.ONEDRIVE_PATH}/dashbook/data/timeline`;
 const TASKS_DIR = `${process.env.ONEDRIVE_PATH}/dashbook/data/tasks`;

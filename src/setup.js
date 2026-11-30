@@ -31,7 +31,7 @@ export async function createServices() {
         scopes: ["https://www.googleapis.com/auth/gmail.modify"],
       });
       dashbotGmailManager = new GmailManager(dashbotAuth);
-    } catch (err) {
+    } catch {
       console.log("  ⏭️  Dashbot Gmail not configured (run OAuth flow for dashbot.assistant@gmail.com)");
     }
 
@@ -42,7 +42,7 @@ export async function createServices() {
         scopes: ["https://www.googleapis.com/auth/gmail.modify"],
       });
       personalGmailManager = new GmailManager(personalAuth);
-    } catch (err) {
+    } catch {
       console.log("  ⏭️  Personal Gmail not configured (run OAuth flow for shetzel84@gmail.com)");
     }
   }

@@ -1,5 +1,5 @@
 import { writeFile, mkdir } from "node:fs/promises";
-import { join, dirname } from "node:path";
+import { join } from "node:path";
 import { createJob } from "./create-job.js";
 import { PlaidApi, PlaidEnvironments, Configuration } from "plaid";
 

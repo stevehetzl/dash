@@ -2179,11 +2179,6 @@ function computeTimelineVizRange(blocks) {
   return { start, end };
 }
 
-function timelineVizPct(min) {
-  const clamped = Math.min(Math.max(min, TIMELINE_VIZ_START_MIN), TIMELINE_VIZ_END_MIN);
-  return ((clamped - TIMELINE_VIZ_START_MIN) / TIMELINE_VIZ_SPAN_MIN) * 100;
-}
-
 // ── Dragging blocks in the visualization ────────────────
 // Only manual blocks move; calendar-owned ones are re-synced hourly so any
 // edit here would be silently reverted.
@@ -9608,10 +9603,10 @@ connectMessagesStream();
   // States: 'idle' (no touch), 'detecting' (touch down, axis undecided),
   // 'dragging' (horizontal axis locked), 'animating' (release in progress).
   let state = "idle";
-  let startX = 0, startY = 0, startT = 0;
+  let startX = 0, startY = 0;
   let lastX = 0, lastT = 0, vx = 0;
   let activePanel = null, prevPanel = null, nextPanel = null;
-  let activeBtn = null, prevBtn = null, nextBtn = null;
+  let prevBtn = null, nextBtn = null;
 
   function isInteractive(el) {
     return !!(el && el.closest && el.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]'));
@@ -9679,7 +9674,6 @@ connectMessagesStream();
       (b) => (b.dataset.page || b.dataset.tab) === currentPage,
     );
     const idx = tabs.findIndex((b) => b.dataset.tab === currentTab);
-    activeBtn = tabs[idx] || null;
     prevBtn = idx > 0 ? tabs[idx - 1] : null;
     nextBtn = idx < tabs.length - 1 ? tabs[idx + 1] : null;
     activePanel = tabPanels[currentTab] || null;
@@ -9755,7 +9749,7 @@ connectMessagesStream();
     clearPanelStyles(prevPanel);
     clearPanelStyles(nextPanel);
     activePanel = prevPanel = nextPanel = null;
-    activeBtn = prevBtn = nextBtn = null;
+    prevBtn = nextBtn = null;
     state = "idle";
   }
 
@@ -9772,7 +9766,7 @@ connectMessagesStream();
     const t = e.touches[0];
     startX = lastX = t.clientX;
     startY = t.clientY;
-    startT = lastT = Date.now();
+    lastT = Date.now();
     vx = 0;
     state = "detecting";
   }, { passive: true });
@@ -9822,7 +9816,7 @@ connectMessagesStream();
   }
 
   mainEl.addEventListener("touchend", endGesture, { passive: true });
-  mainEl.addEventListener("touchcancel", (e) => {
+  mainEl.addEventListener("touchcancel", () => {
     if (state === "dragging") springBack();
     else state = "idle";
   }, { passive: true });

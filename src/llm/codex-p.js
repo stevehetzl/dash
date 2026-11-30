@@ -152,7 +152,7 @@ export function codexP(prompt, opts = {}) {
         return reject(new Error(`codex exec exited ${code}: ${stderr.slice(0, 500)}`));
       }
 
-      let text = "";
+      let text;
       try {
         const raw = await readFile(lastMsgFile, "utf-8");
         text = raw.length > MAX_OUTPUT_BYTES ? raw.slice(0, MAX_OUTPUT_BYTES) : raw;

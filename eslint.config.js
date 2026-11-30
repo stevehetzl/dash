@@ -21,12 +21,12 @@ export default [
       sourceType: "module",
       globals: { ...globals.node },
     },
-    // Noisy on existing code; warn so `npm run lint` passes while they're cleaned up.
     rules: {
-      "no-unused-vars": "warn",
-      "no-empty": "warn",
-      "no-useless-assignment": "warn",
-      "preserve-caught-error": "warn",
+      // `const { a, ...rest } = obj` is the idiom for dropping keys; `a` is unused by design.
+      "no-unused-vars": ["error", { ignoreRestSiblings: true }],
+      // Best-effort `catch {}` (cleanup, localStorage, JSON fallbacks) is deliberate here;
+      // other empty blocks are still errors.
+      "no-empty": ["error", { allowEmptyCatch: true }],
     },
   },
   // Puppeteer page.evaluate() callbacks run in the page, where `document` exists.

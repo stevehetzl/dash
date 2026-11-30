@@ -44,7 +44,7 @@ Respond with valid JSON only, no markdown fences. Format:
  * triages unread emails via Claude directly (no agent), marks trivial ones as read,
  * and sends a Telegram digest only when emails need attention.
  */
-export function startEmailDig({ gmailManager, personalGmailManager, userId, deliver, interval }) {
+export function startEmailDig({ gmailManager, personalGmailManager, deliver, interval }) {
   const accounts = [];
   if (gmailManager) accounts.push({ name: "stevehetzel2@gmail.com", label: "Professional", manager: gmailManager });
   if (personalGmailManager) accounts.push({ name: "shetzel84@gmail.com", label: "Personal", manager: personalGmailManager });
