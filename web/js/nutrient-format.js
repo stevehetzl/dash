@@ -62,7 +62,15 @@ const FRACTION = /^(?:(\d+)\s+)?(\d+)\/(\d+)$/;
  * the stepper falls back to counting servings.
  */
 export function servingSizeOf(food) {
-  const text = String(food?.servingSize ?? "").trim();
+  return parseServingSize(food?.servingSize);
+}
+
+/**
+ * The parsing behind servingSizeOf, for a bare size value (a CSV cell, a form
+ * field): a positive number, or null when the size can't be scaled by.
+ */
+export function parseServingSize(value) {
+  const text = String(value ?? "").trim();
   let size = NaN;
   if (DECIMAL.test(text)) {
     size = Number(text);
