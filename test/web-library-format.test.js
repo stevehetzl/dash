@@ -86,8 +86,22 @@ test("highlightJson pretty-prints, escapes, and wraps numbers, booleans and null
   assert.doesNotMatch(html, /<x>/);
 });
 
+test("highlightJson wraps keys and string values, escaped", () => {
+  assert.equal(
+    highlightJson('{"a":"x"}'),
+    '{\n  <span class="json-key">&quot;a&quot;:</span> <span class="json-string">&quot;x&quot;</span>\n}'
+  );
+  const html = highlightJson(JSON.stringify({ "<k>": 'a & <b> "q" 42 true' }));
+  assert.match(html, /<span class="json-key">&quot;&lt;k&gt;&quot;:<\/span>/);
+  assert.match(html, /<span class="json-string">&quot;a &amp; &lt;b&gt; \\&quot;q\\&quot; 42 true&quot;<\/span>/);
+  // Numbers and words inside a string stay part of the string.
+  assert.doesNotMatch(html, /json-number|json-bool/);
+  assert.doesNotMatch(html, /<b>|<k>/);
+});
+
 test("highlightJson leaves text that isn't JSON as it is, escaped", () => {
   assert.equal(highlightJson("not <json>"), "not &lt;json&gt;");
+  assert.equal(highlightJson('oops "a" & <b>'), 'oops <span class="json-string">&quot;a&quot;</span> &amp; &lt;b&gt;');
 });
 
 test("cellClass flags numbers by sign", () => {

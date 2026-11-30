@@ -88,24 +88,29 @@ export function resolveLibraryImageSrc(src, filePath) {
   return `/api/dashbook/assets/${resolved.map(encodeURIComponent).join("/")}`;
 }
 
+const JSON_TOKEN_RE = /("(?:\\.|[^"\\])*"(?:\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+
 /** Pretty-printed, syntax-highlighted JSON as HTML. */
 export function highlightJson(text) {
-  // Assumes valid JSON (we only call this after successful JSON.parse).
-  // Pretty-print then syntax-highlight.
+  // Pretty-print when it parses; otherwise show the text as it is.
   let pretty;
   try { pretty = JSON.stringify(JSON.parse(text), null, 2); }
   catch { pretty = text; }
-  const escaped = escapeHtml(pretty);
-  return escaped.replace(
-    /("(?:\\.|[^"\\])*"(?:\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g,
-    (match) => {
-      let cls = "json-number";
-      if (/^"/.test(match)) cls = /:\s*$/.test(match) ? "json-key" : "json-string";
-      else if (/true|false/.test(match)) cls = "json-bool";
-      else if (/null/.test(match)) cls = "json-null";
-      return `<span class="${cls}">${match}</span>`;
-    }
-  );
+  // Tokenize the raw text and escape each piece on the way out: escaping first
+  // turns every `"` into `&quot;`, so keys and strings would never match.
+  let out = "";
+  let last = 0;
+  for (const m of pretty.matchAll(JSON_TOKEN_RE)) {
+    const match = m[0];
+    out += escapeHtml(pretty.slice(last, m.index));
+    let cls = "json-number";
+    if (match.startsWith('"')) cls = /:\s*$/.test(match) ? "json-key" : "json-string";
+    else if (match === "true" || match === "false") cls = "json-bool";
+    else if (match === "null") cls = "json-null";
+    out += `<span class="${cls}">${escapeHtml(match)}</span>`;
+    last = m.index + match.length;
+  }
+  return out + escapeHtml(pretty.slice(last));
 }
 
 const NUMERIC_CELL_RE = /^-?\$?\d{1,3}(,\d{3})*(\.\d+)?%?$|^-?\d+(\.\d+)?$/;
