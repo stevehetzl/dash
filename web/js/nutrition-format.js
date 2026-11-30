@@ -3,7 +3,7 @@
 // node --test can cover them (test/web-nutrition-format.test.js).
 import { escapeHtml } from "./format.js";
 import { parseCsv } from "./csv.js";
-import { fmtNutrient, nutritionGroupOf, splitMetricLabel } from "./nutrient-format.js";
+import { fmtNutrient, nutritionGroupOf, parseServingSize, splitMetricLabel } from "./nutrient-format.js";
 
 // The daily-goals rows in raw.csv: what a day aims at, and the floor and
 // ceiling either side of it. All three are renameable, so these are only the
@@ -133,14 +133,14 @@ export function renderMacroBar(item) {
  */
 export function foodRebaseFactor(item, next, nextValues, cols) {
   const unitKey = (u) => String(u || "").trim().toLowerCase();
-  const oldSize = parseFloat(item.size);
-  const newSize = parseFloat(next["Serving Size"]);
+  const oldSize = parseServingSize(item.size);
+  const newSize = parseServingSize(next["Serving Size"]);
   const sameUnit = unitKey(item.unit) === unitKey(next["Serving Unit"]);
   if (sameUnit) {
-    // A size that isn't a positive number can't be scaled by on either side of
-    // the edit — an entry against it counts plain servings (see servingSizeOf),
-    // and it still does afterwards. Only two real sizes can move apart.
-    if (!(oldSize > 0) || !(newSize > 0) || oldSize === newSize) return null;
+    // A size servingSizeOf can't read ("", "40g") can't be scaled by on either
+    // side of the edit — an entry against it counts plain servings, and it
+    // still does afterwards. Only two real sizes can move apart.
+    if (oldSize === null || newSize === null || oldSize === newSize) return null;
     return { factor: oldSize / newSize, exact: true };
   }
   // Calories first — it's the figure the tables lead with, so a factor drawn

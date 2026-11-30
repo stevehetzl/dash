@@ -74,6 +74,20 @@ test("foodRebaseFactor: same unit scales by the sizes, or not at all", () => {
   assert.equal(foodRebaseFactor({ ...item, size: "" }, { "Serving Size": 2, "Serving Unit": "oz" }, {}, cols), null);
 });
 
+test("foodRebaseFactor: reads sizes the way servingSizeOf does", () => {
+  const item = { size: "1/2", unit: "cup", values: { 4: 100, 5: 10 } };
+  assert.deepEqual(foodRebaseFactor(item, { "Serving Size": "1", "Serving Unit": "cup" }, {}, cols), { factor: 0.5, exact: true });
+  assert.deepEqual(foodRebaseFactor({ ...item, size: "1 1/2" }, { "Serving Size": "3", "Serving Unit": "cup" }, {}, cols), {
+    factor: 0.5, exact: true,
+  });
+  // "1/2" and "0.5" are the same size, so there's nothing to rebase.
+  assert.equal(foodRebaseFactor(item, { "Serving Size": "0.5", "Serving Unit": "cup" }, {}, cols), null);
+  // Sizes servingSizeOf returns null for are unscalable on either side.
+  assert.equal(foodRebaseFactor({ ...item, size: "40g" }, { "Serving Size": "80", "Serving Unit": "cup" }, {}, cols), null);
+  assert.equal(foodRebaseFactor(item, { "Serving Size": "1/0", "Serving Unit": "cup" }, {}, cols), null);
+  assert.equal(foodRebaseFactor(item, { "Serving Size": "a/b", "Serving Unit": "cup" }, {}, cols), null);
+});
+
 test("foodRebaseFactor: a changed unit matches on calories first", () => {
   const item = { size: "8", unit: "oz", values: { 4: 100, 5: 10 } };
   const next = { "Serving Size": 1, "Serving Unit": "bag" };
