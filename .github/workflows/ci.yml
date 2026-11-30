@@ -1,0 +1,29 @@
+# Lint and unit tests on every PR and on main (#3). The job is `test`, a required check on main;
+# auto-merge (automerge.yml) waits for this workflow, which must stay named CI.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      # Puppeteer's Chrome download isn't needed for lint or unit tests
+      - run: npm ci
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: '1'
+      - run: npm run lint
+      - run: npm test

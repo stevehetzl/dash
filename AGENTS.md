@@ -15,7 +15,8 @@ GitHub: `git@github.com:stevehetzl/dash.git`.
 
 - **Lint and test** with `npm run lint` (ESLint, `eslint.config.js`) and `npm test`
   (`node --test`: `test/**/*.test.js`). Both must pass; report what you actually ran, never claim
-  a check you didn't run. Tests cover pure logic only and use fakes passed in for every outside
+  a check you didn't run. CI (`.github/workflows/ci.yml`, job `test`, required on `main`) runs
+  both on every PR. Tests cover pure logic only and use fakes passed in for every outside
   service (Telegram, Google, Plaid, Resend, printing, web-push): never a real call, never real
   env vars or personal data in fixtures.
 - **`cli.js` and the integration tools do real things** — send email, create reminders/calendar
