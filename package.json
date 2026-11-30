@@ -19,7 +19,9 @@
     "mbp": ".venv/bin/python -u voice/mbp_agent.py",
     "mbp:airpods": ".venv/bin/python -u voice/mbp_agent.py AirPods",
     "mbp:devices": ".venv/bin/python voice/mbp_agent.py --list-devices",
-    "ai:mcp:dash-dev": "node mcp/dash-dev/server.js"
+    "ai:mcp:dash-dev": "node mcp/dash-dev/server.js",
+    "lint": "eslint .",
+    "test": "node --test"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.28.0",
@@ -31,9 +33,13 @@
     "resend": "^6.9.4",
     "rrule": "^2.8.1",
     "telegraf": "^4.16.3",
-    "web-push": "^3.6.7"
+    "web-push": "^3.6.7",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^9.2.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0"
   }
 }

@@ -9947,7 +9947,6 @@ connectMessagesStream();
       showCancel(true);
       textEl.disabled = true;
       updateSendDisabled();
-      titleEl.textContent = "Listening… tap mic to send";
     };
     recognition.onresult = (e) => {
       let interim = "";

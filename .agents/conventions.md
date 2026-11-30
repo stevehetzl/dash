@@ -13,10 +13,11 @@
 
 ## Verifying changes
 
+- Lint and test: `npm run lint` and `npm test` (unit tests in `test/**/*.test.js`, pure logic
+  with fakes only). Never claim a check ran or passed unless you ran it.
 - Syntax: `node --check <changed-file.js>`.
 - Behavior: prefer the narrowest `node cli.js …` over restarting the live bot.
 - Restart the live bot (`pm2 restart dash-bot`) only when the task calls for deploying.
-- There is **no test or lint suite** — never claim one ran or passed.
 
 ## Real-world side effects — be careful
 
