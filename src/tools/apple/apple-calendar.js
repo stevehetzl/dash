@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import pkg from "rrule";
+import { recurringRowsToEvents } from "./calendar-rows.js";
 const { RRule } = pkg;
 
 const exec = promisify(execFile);
@@ -175,7 +176,7 @@ export async function listEventsRaw(rangeStart, rangeEnd) {
         const app = Application("Calendar");
         const names = app.calendars.name();
         const i = names.indexOf(${JSON.stringify(calName)});
-        if (i < 0) { JSON.stringify([]); } else {
+        if (i < 0) { JSON.stringify({ rows: [], skipped: 0 }); } else {
           const cal = app.calendars[i];
           const recs = cal.events.recurrence();
           const uids = cal.events.uid();
@@ -186,22 +187,37 @@ export async function listEventsRaw(rangeStart, rangeEnd) {
           const alldays = cal.events.alldayEvent();
           const exDates = cal.events.excludedDates();
           const statuses = cal.events.status();
-          const results = [];
-          for (let j = 0; j < recs.length; j++) {
+          const iso = (d) => {
+            try { return (d && !isNaN(d.getTime())) ? d.toISOString() : null; } catch (e) { return null; }
+          };
+          const arrays = [recs, uids, summaries, starts, ends, locs, alldays, exDates, statuses];
+          const n = Math.min(...arrays.map(a => (a && a.length) || 0));
+          let skipped = recs.length - n;
+          const rows = [];
+          for (let j = 0; j < n; j++) {
             if (recs[j] && statuses[j] !== "cancelled") {
-              results.push({
+              const startDate = iso(starts[j]);
+              const endDate = iso(ends[j]);
+              if (!startDate || !endDate) { skipped++; continue; }
+              rows.push({
                 uid: uids[j], summary: summaries[j],
-                startDate: starts[j].toISOString(), endDate: ends[j].toISOString(),
+                startDate, endDate,
                 location: locs[j] || null, allDay: alldays[j],
-                recurrence: recs[j], calendar: ${JSON.stringify(calName)},
-                excludedDates: (exDates[j] || []).map(d => d.toISOString())
+                recurrence: recs[j],
+                excludedDates: (exDates[j] || []).map(iso).filter(Boolean)
               });
             }
           }
-          JSON.stringify(results);
+          JSON.stringify({ rows, skipped });
         }
       `, TIMEOUT_LONG);
-      allRecurring.push(...JSON.parse(raw));
+      const parsed = JSON.parse(raw);
+      const { events, skipped } = recurringRowsToEvents(parsed.rows, calName);
+      const totalSkipped = (Number(parsed.skipped) || 0) + skipped;
+      if (totalSkipped > 0) {
+        console.warn(`  ⚠️ Calendar cache: skipped ${totalSkipped} event(s) with a missing or invalid start/end in "${calName}"`);
+      }
+      allRecurring.push(...events);
     } catch (err) {
       console.error(`  ❌ Calendar cache: recurring fetch failed for "${calName}":`, err.message);
     }
