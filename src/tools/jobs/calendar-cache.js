@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createJob } from "./create-job.js";
+import { filterEvents } from "./calendar-cache-filter.js";
 import { listEventsRaw } from "../apple/apple-calendar.js";
 
 // The bot's cache lives in its process memory, but the agent reaches tools via
@@ -165,24 +166,7 @@ export function refreshCalendarCache() {
  * Returns all cached events if no filters specified.
  */
 export function getCachedEvents({ startDate, endDate, calendarName, source } = {}) {
-  let events = cachedEvents;
-
-  if (source) {
-    events = events.filter((e) => e.source === source);
-  }
-  if (calendarName) {
-    events = events.filter((e) => e.calendar === calendarName);
-  }
-  if (startDate) {
-    const start = new Date(startDate);
-    events = events.filter((e) => new Date(e.endDate || e.startDate) >= start);
-  }
-  if (endDate) {
-    const end = new Date(endDate);
-    events = events.filter((e) => new Date(e.startDate) <= end);
-  }
-
-  return events;
+  return filterEvents(cachedEvents, { startDate, endDate, calendarName, source });
 }
 
 /** Returns the timestamp of the last cache refresh, or 0 if never refreshed. */
