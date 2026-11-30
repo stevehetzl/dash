@@ -199,7 +199,7 @@ export async function syncCalendarToPlanner(date = localDate(), { events: inject
  * Today plus the next six days — seven in total. The cache starts at yesterday,
  * so its range must be >= PLANNER_SYNC_DAYS + 1 for the final day to have data.
  */
-export const PLANNER_SYNC_DAYS = 7;
+const PLANNER_SYNC_DAYS = 7;
 
 /**
  * Run the reconciliation across the sync window, starting today. Past days are

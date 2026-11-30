@@ -508,7 +508,7 @@ function slugId(name) {
 }
 
 /** Read groups.json, tolerating a missing or empty file. */
-export async function readGroups() {
+async function readGroups() {
   try {
     const raw = await readFile(groupsFile(), "utf-8");
     const data = JSON.parse(raw);
@@ -712,7 +712,7 @@ export async function deleteFoodRow({ index, item }) {
 // Totals cascade — foods → group totals → log totals — and are always
 // recomputed from raw.csv, never stored.
 
-export async function readLogs() {
+async function readLogs() {
   let raw;
   try {
     raw = await readFile(foodLogsFile(), "utf-8");
