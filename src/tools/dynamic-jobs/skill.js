@@ -1,7 +1,8 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 
-const CONFIG_PATH = `${process.env.ONEDRIVE_PATH}/dashbook/dash/config/JOBS_DYNAMIC.json`;
+// Resolved when used, not at import, so importing this module reads nothing from the env.
+const configPath = () => `${process.env.ONEDRIVE_PATH}/dashbook/dash/config/JOBS_DYNAMIC.json`;
 
 const tools = [
   {
@@ -120,7 +121,7 @@ Scheduling:
 
 async function readConfig() {
   try {
-    const raw = await readFile(CONFIG_PATH, "utf-8");
+    const raw = await readFile(configPath(), "utf-8");
     return JSON.parse(raw);
   } catch {
     return { jobs: [] };
@@ -128,7 +129,7 @@ async function readConfig() {
 }
 
 async function writeConfig(config) {
-  await writeFile(CONFIG_PATH, JSON.stringify(config, null, 2) + "\n", "utf-8");
+  await writeFile(configPath(), JSON.stringify(config, null, 2) + "\n", "utf-8");
 }
 
 function createHandler() {
@@ -188,4 +189,4 @@ function createHandler() {
 }
 
 export default { name: "dynamic-jobs", tools, systemPrompt, createHandler };
-export { readConfig, writeConfig, CONFIG_PATH };
+export { readConfig, writeConfig, configPath };

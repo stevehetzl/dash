@@ -18,14 +18,16 @@ import { randomUUID } from "node:crypto";
 import { unlink } from "node:fs/promises";
 import { codexP } from "./llm/codex-p.js";
 
-export const NUTRITION_FILE = `${process.env.ONEDRIVE_PATH}/dashbook/nutrition/raw.csv`;
-export const GROUPS_FILE = `${process.env.ONEDRIVE_PATH}/dashbook/nutrition/groups.json`;
-export const FOOD_LOGS_FILE = `${process.env.ONEDRIVE_PATH}/dashbook/nutrition/food-logs.json`;
+// Paths are resolved when used, not at import, so importing this module reads
+// nothing from the environment (config/.env may not be loaded yet).
+export const nutritionFile = () => `${process.env.ONEDRIVE_PATH}/dashbook/nutrition/raw.csv`;
+export const groupsFile = () => `${process.env.ONEDRIVE_PATH}/dashbook/nutrition/groups.json`;
+export const foodLogsFile = () => `${process.env.ONEDRIVE_PATH}/dashbook/nutrition/food-logs.json`;
 // Where the logs lived before the rename. Read as a fallback so a bot that
 // starts before the first save still finds them; the next write lands on
-// FOOD_LOGS_FILE and the old file stops being consulted. Delete both this and
+// foodLogsFile() and the old file stops being consulted. Delete both this and
 // the fallback branch in readLogs once food-logs.json is on disk.
-export const LEGACY_MENUS_FILE = `${process.env.ONEDRIVE_PATH}/dashbook/nutrition/menus.json`;
+export const legacyMenusFile = () => `${process.env.ONEDRIVE_PATH}/dashbook/nutrition/menus.json`;
 
 const IDENTITY_COLS = ["Item", "Serving Size", "Serving Unit", "Servings"];
 
@@ -43,14 +45,14 @@ export const TARGETS_ITEM = "Daily Nutrition Target";
 // fall below and max what it mustn't go past.
 export const TARGETS_MIN_ITEM = "Daily Nutrition Min";
 export const TARGETS_MAX_ITEM = "Daily Nutrition Max";
-const TARGETS_POINTER = `${process.env.ONEDRIVE_PATH}/dashbook/nutrition/targets.json`;
+const targetsPointer = () => `${process.env.ONEDRIVE_PATH}/dashbook/nutrition/targets.json`;
 // The pointer file's keys, and the name each falls back to.
 const TARGET_ROLES = { item: TARGETS_ITEM, min: TARGETS_MIN_ITEM, max: TARGETS_MAX_ITEM };
 
 /** Which rows are the target, min and max rows right now, by role. */
 export async function readTargetsConfig() {
   let saved = {};
-  try { saved = JSON.parse(await readFile(TARGETS_POINTER, "utf-8")) || {}; } catch {}
+  try { saved = JSON.parse(await readFile(targetsPointer(), "utf-8")) || {}; } catch {}
   return Object.fromEntries(
     Object.entries(TARGET_ROLES).map(([role, fallback]) => {
       const name = saved[role];
@@ -71,7 +73,7 @@ export async function readTargetsItem() {
 export async function writeTargetsItem(item, role = "item") {
   if (!(role in TARGET_ROLES)) throw new Error(`Unknown targets role: ${role}`);
   const config = { ...(await readTargetsConfig()), [role]: String(item).trim() };
-  await writeFile(TARGETS_POINTER, `${JSON.stringify(config, null, 2)}\n`, "utf-8");
+  await writeFile(targetsPointer(), `${JSON.stringify(config, null, 2)}\n`, "utf-8");
 }
 
 /** Minimal CSV line splitter — the file is written without quoting (see below). */
@@ -96,7 +98,7 @@ function splitCsvLine(line) {
 
 /** Read the CSV and return its header plus existing item names. */
 export async function readNutritionTable() {
-  const text = await readFile(NUTRITION_FILE, "utf-8");
+  const text = await readFile(nutritionFile(), "utf-8");
   const lines = text.split(/\r?\n/).filter((l) => l.trim() !== "");
   const header = splitCsvLine(lines[0]);
   const items = lines.slice(1).map((l) => splitCsvLine(l)[0].trim()).filter(Boolean);
@@ -188,7 +190,7 @@ export async function appendFoodRow(record) {
   const line = header.map((col) => record[col.trim()] ?? "0").join(",");
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const prefix = text.endsWith("\n") || text.endsWith("\r\n") ? "" : eol;
-  await appendFile(NUTRITION_FILE, `${prefix}${line}${eol}`, "utf-8");
+  await appendFile(nutritionFile(), `${prefix}${line}${eol}`, "utf-8");
   return line;
 }
 
@@ -212,7 +214,7 @@ export async function replaceFoodRow(record, match = "") {
     return l;
   });
   if (!replaced) return appendFoodRow(record);
-  await writeFile(NUTRITION_FILE, out.join(eol), "utf-8");
+  await writeFile(nutritionFile(), out.join(eol), "utf-8");
   return line;
 }
 
@@ -508,7 +510,7 @@ function slugId(name) {
 /** Read groups.json, tolerating a missing or empty file. */
 export async function readGroups() {
   try {
-    const raw = await readFile(GROUPS_FILE, "utf-8");
+    const raw = await readFile(groupsFile(), "utf-8");
     const data = JSON.parse(raw);
     // `meals` is the pre-rename key — still read it so an un-migrated file works.
     const groups = Array.isArray(data) ? data : Array.isArray(data?.groups) ? data.groups : Array.isArray(data?.meals) ? data.meals : [];
@@ -520,7 +522,7 @@ export async function readGroups() {
 }
 
 async function writeGroups(groups) {
-  await writeFile(GROUPS_FILE, JSON.stringify({ groups }, null, 2) + "\n", "utf-8");
+  await writeFile(groupsFile(), JSON.stringify({ groups }, null, 2) + "\n", "utf-8");
 }
 
 function normalizeGroupItems(items) {
@@ -597,7 +599,7 @@ function resolveFoodItems(items, byName, nutrientCols) {
  * `missing` rather than silently contributing zeros.
  */
 export async function readGroupsWithTotals() {
-  const text = await readFile(NUTRITION_FILE, "utf-8");
+  const text = await readFile(nutritionFile(), "utf-8");
   const lines = text.split(/\r?\n/).filter((l) => l.trim() !== "");
   const header = lines[0].split(",").map((h) => h.trim());
   const identity = new Set(IDENTITY_COLS.map((c) => c.toLowerCase()));
@@ -673,7 +675,7 @@ export async function deleteFoodRow({ index, item }) {
   const idx = Number(index);
   if (!Number.isInteger(idx) || idx < 0) throw new Error("Invalid row index");
 
-  const text = await readFile(NUTRITION_FILE, "utf-8");
+  const text = await readFile(nutritionFile(), "utf-8");
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const lines = text.split(/\r?\n/);
   const trailingNewline = lines.length > 0 && lines[lines.length - 1] === "";
@@ -690,7 +692,7 @@ export async function deleteFoodRow({ index, item }) {
   }
 
   body.splice(target, 1);
-  await writeFile(NUTRITION_FILE, body.join(eol) + (trailingNewline ? eol : ""), "utf-8");
+  await writeFile(nutritionFile(), body.join(eol) + (trailingNewline ? eol : ""), "utf-8");
   return { deleted: actual, remaining: body.length - 1 };
 }
 
@@ -713,13 +715,13 @@ export async function deleteFoodRow({ index, item }) {
 export async function readLogs() {
   let raw;
   try {
-    raw = await readFile(FOOD_LOGS_FILE, "utf-8");
+    raw = await readFile(foodLogsFile(), "utf-8");
   } catch (err) {
     if (err.code !== "ENOENT") throw err;
     // Pre-rename install: fall back to menus.json. Missing too means no logs
     // yet, which is a first run rather than a failure.
     try {
-      raw = await readFile(LEGACY_MENUS_FILE, "utf-8");
+      raw = await readFile(legacyMenusFile(), "utf-8");
     } catch (legacyErr) {
       if (legacyErr.code === "ENOENT") return [];
       throw legacyErr;
@@ -733,7 +735,7 @@ export async function readLogs() {
 }
 
 async function writeLogs(logs) {
-  await writeFile(FOOD_LOGS_FILE, JSON.stringify({ logs }, null, 2) + "\n", "utf-8");
+  await writeFile(foodLogsFile(), JSON.stringify({ logs }, null, 2) + "\n", "utf-8");
 }
 
 function normalizeLogItems(items) {
@@ -1185,7 +1187,7 @@ export async function logAssist({ question = "", imagePaths = [], logId = "", si
   if (!question.trim() && !paths.length) {
     throw new Error("Ask a question, attach a photo, or both");
   }
-  const csv = await readFile(NUTRITION_FILE, "utf-8");
+  const csv = await readFile(nutritionFile(), "utf-8");
   const data = await readLogsWithTotals();
   const active = data.logs.find((m) => m.id === logId) || null;
   const prompt = buildLogAssistPrompt({
