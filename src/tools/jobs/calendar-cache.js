@@ -11,6 +11,13 @@ import { listEventsRaw } from "../apple/apple-calendar.js";
 // also writes each refresh to disk, and cold processes read that snapshot.
 const SNAPSHOT_PATH = join(dirname(fileURLToPath(import.meta.url)), "../../../data/calendar-cache.json");
 const SNAPSHOT_MAX_AGE_MS = 30 * 60 * 1000;
+// When the bot itself starts, an older snapshot still beats an empty cache for
+// the minute or so until the first (slow, JXA) refresh lands. It keeps its own
+// timestamp, so getCacheTimestamp() / the API's cacheAge show how old it is.
+const STARTUP_SNAPSHOT_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+
+let snapshotPath = SNAPSHOT_PATH;
+let fetchAppleRaw = listEventsRaw;
 
 /** In-memory unified calendar cache */
 let cachedEvents = [];
@@ -28,7 +35,7 @@ const CACHE_RANGE_DAYS = 9;
  */
 async function fetchAppleEvents(rangeStart, rangeEnd) {
   try {
-    return await listEventsRaw(rangeStart, rangeEnd);
+    return await fetchAppleRaw(rangeStart, rangeEnd);
   } catch (err) {
     console.error("  ❌ Calendar cache: Apple Calendar fetch failed:", err.message);
     return [];
@@ -121,10 +128,10 @@ async function refreshCache() {
 
 function writeSnapshot() {
   try {
-    mkdirSync(dirname(SNAPSHOT_PATH), { recursive: true });
-    const tmp = `${SNAPSHOT_PATH}.tmp`;
+    mkdirSync(dirname(snapshotPath), { recursive: true });
+    const tmp = `${snapshotPath}.tmp`;
     writeFileSync(tmp, JSON.stringify({ timestamp: cacheTimestamp, events: cachedEvents }));
-    renameSync(tmp, SNAPSHOT_PATH);
+    renameSync(tmp, snapshotPath);
   } catch (err) {
     console.error("  ❌ Calendar cache: snapshot write failed:", err.message);
   }
@@ -133,12 +140,13 @@ function writeSnapshot() {
 /**
  * In a process whose in-memory cache is cold (e.g. `tools.js call`), load the
  * bot's on-disk snapshot if it's recent. Returns true if a usable cache is loaded.
+ * `maxAgeMs` lets the bot's own startup accept an older snapshot.
  */
-export function loadCalendarSnapshot() {
+export function loadCalendarSnapshot({ maxAgeMs = SNAPSHOT_MAX_AGE_MS } = {}) {
   if (cacheTimestamp > 0) return true;
   try {
-    const { timestamp, events } = JSON.parse(readFileSync(SNAPSHOT_PATH, "utf8"));
-    if (!timestamp || !Array.isArray(events) || Date.now() - timestamp > SNAPSHOT_MAX_AGE_MS) return false;
+    const { timestamp, events } = JSON.parse(readFileSync(snapshotPath, "utf8"));
+    if (!timestamp || !Array.isArray(events) || Date.now() - timestamp > maxAgeMs) return false;
     cachedEvents = events;
     cacheTimestamp = timestamp;
     return true;
@@ -174,8 +182,21 @@ export function getCacheTimestamp() {
   return cacheTimestamp;
 }
 
-export function startCalendarCache({ googleCalendarManager, interval } = {}) {
+/**
+ * Start the refresh job. `snapshotPath` and `listAppleEvents` exist so tests
+ * can point the cache at a temp file and a fake Apple source.
+ */
+export function startCalendarCache({ googleCalendarManager, interval, snapshotPath: path, listAppleEvents } = {}) {
   googleCalMgr = googleCalendarManager || null;
+  if (path) snapshotPath = path;
+  if (listAppleEvents) fetchAppleRaw = listAppleEvents;
+
+  // Serve the last snapshot right away after a restart, until the first
+  // refresh replaces it — otherwise readers see nothing for a minute or so.
+  if (loadCalendarSnapshot({ maxAgeMs: STARTUP_SNAPSHOT_MAX_AGE_MS })) {
+    const ageMin = Math.round((Date.now() - cacheTimestamp) / 60000);
+    console.log(`   📅 Calendar cache: serving snapshot (${cachedEvents.length} events, ${ageMin}m old) until the first refresh`);
+  }
 
   return createJob({
     name: "calendar-cache",
