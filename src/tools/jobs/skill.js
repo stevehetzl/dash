@@ -66,7 +66,7 @@ const CONFIG_POLL_MS = 10 * 1000;
  * the dashapp's System page) stops/starts just that job — no bot restart.
  * Called by index.js after the bot is ready.
  */
-async function start({ agent, userId, bot, deliver, googleCalendarManager, dashbotGmailManager, gmailManager, personalGmailManager }) {
+async function start({ agent, userId, deliver, googleCalendarManager, dashbotGmailManager, gmailManager, personalGmailManager }) {
   // Order matters on boot: tasks-snapshot runs ahead of reminder-cleanup, since
   // the snapshot is what preserves completed tasks before cleanup deletes them.
   const starters = {
@@ -74,7 +74,7 @@ async function start({ agent, userId, bot, deliver, googleCalendarManager, dashb
     "reminder-cleanup": (interval) => startReminderCleanup({ interval }),
     "calendar-cache": (interval) => startCalendarCache({ googleCalendarManager, interval }),
     "inbox-poll": (interval) => startInboxPoll({ dashbotGmailManager, agent, userId, deliver, interval }),
-    "email-dig": (interval) => startEmailDig({ gmailManager, personalGmailManager, userId, deliver, interval }),
+    "email-dig": (interval) => startEmailDig({ gmailManager, personalGmailManager, deliver, interval }),
     "dynamic-jobs": (interval) => startDynamicJobsRunner(agent, userId, deliver, interval),
     "pnc-csv-export": (interval) => startPncCsvExport({ interval }),
     "weather-csv-export": (interval) => startWeatherCsvExport({ interval }),

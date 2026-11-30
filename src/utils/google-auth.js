@@ -23,7 +23,7 @@ export async function getGoogleAuth(credentialsPath, { tokenPath, scopes } = {})
   const credentials = JSON.parse(readFileSync(credentialsPath, "utf8"));
 
   // OAuth2 credentials can be in .installed or .web
-  const { client_id, client_secret, redirect_uris } =
+  const { client_id, client_secret } =
     credentials.installed || credentials.web;
 
   const oauth2Client = new google.auth.OAuth2(

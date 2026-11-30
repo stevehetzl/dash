@@ -18,7 +18,7 @@ async function runJxa(script, timeout = TIMEOUT) {
     return stdout.trim();
   } catch (err) {
     if (err.killed) {
-      throw new Error(`osascript timed out after ${timeout / 1000}s (killed by ${err.signal})`);
+      throw new Error(`osascript timed out after ${timeout / 1000}s (killed by ${err.signal})`, { cause: err });
     }
     const stderr = (err.stderr || "").trim();
     if (stderr) {

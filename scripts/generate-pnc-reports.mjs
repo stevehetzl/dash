@@ -1,6 +1,5 @@
 import { PlaidApi, PlaidEnvironments, Configuration } from "plaid";
-import { writeFile, mkdir } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { writeFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
