@@ -3,10 +3,12 @@
 // The entry module (web/index.html loads it as type="module"). Being split
 // into web/js/ an area at a time: shared helpers and areas already moved are
 // imported here; everything else still lives below.
-import { escapeHtml, attrEscape, fmtMoney, clampNum, encodePath, dirOf } from "./js/format.js";
+import { escapeHtml, attrEscape, clampNum, encodePath, dirOf } from "./js/format.js";
 import { DAY_ORDER, timeToMinutes, minutesToTime, formatTime, formatDays, todayLocalISO, isoWithOffset } from "./js/time.js";
 import { parseCsv } from "./js/csv.js";
 import { loadCalendar } from "./js/calendar.js";
+import { loadFinances } from "./js/finances.js";
+import { loadApiUsage } from "./js/api-usage.js";
 
 // Disable browser scroll restoration so deep-linking to #messages doesn't
 // fight our scroll-to-bottom logic on reload.
@@ -2866,185 +2868,7 @@ reviewDateInput.addEventListener("change", () => {
   if (reviewDateInput.value) loadReview(reviewDateInput.value);
 });
 
-// ── Finances ─────────────────────────────────────────
-const financesListEl = document.getElementById("finances-list");
-const financesCountEl = document.getElementById("finances-count");
-const financesSummaryEl = document.getElementById("finances-summary");
-let financesLastFetched = 0;
-
-function renderFinMonth(month) {
-  const netClass = month.net >= 0 ? "fin-positive" : "fin-negative";
-  let html = `<div class="fin-month">`;
-  html += `<div class="fin-month-header">`;
-  html += `<div class="fin-month-label">${escapeHtml(month.label)}</div>`;
-  html += `<div class="fin-month-range">${escapeHtml(month.dateRange)}</div>`;
-  html += `</div>`;
-
-  // Summary stats
-  html += `<div class="fin-summary-row">`;
-  html += `<div class="fin-stat"><div class="fin-stat-label">Income</div><div class="fin-stat-val fin-positive">${fmtMoney(month.totalIncome)}</div></div>`;
-  html += `<div class="fin-stat"><div class="fin-stat-label">Expenses</div><div class="fin-stat-val">${fmtMoney(month.totalExpenses)}</div></div>`;
-  html += `<div class="fin-stat"><div class="fin-stat-label">Net</div><div class="fin-stat-val ${netClass}">${fmtMoney(month.net)}</div></div>`;
-  html += `</div>`;
-
-  // Income section
-  if (month.income.length) {
-    html += `<div class="fin-section">`;
-    html += `<div class="fin-section-label">Income</div>`;
-    for (const item of month.income) {
-      html += `<div class="fin-line fin-income-line"><span class="fin-line-name">${escapeHtml(item.name)}</span><span class="fin-line-amount">${fmtMoney(item.total)}</span></div>`;
-    }
-    html += `<div class="fin-line fin-line-total"><span class="fin-line-name">Total Income</span><span class="fin-line-amount">${fmtMoney(month.totalIncome)}</span></div>`;
-    html += `</div>`;
-  }
-
-  // Expenses section
-  if (month.expenses.length) {
-    html += `<div class="fin-section">`;
-    html += `<div class="fin-section-label">Expenses</div>`;
-    for (const item of month.expenses) {
-      html += `<div class="fin-line"><span class="fin-line-name">${escapeHtml(item.name)}</span><span class="fin-line-amount">${fmtMoney(item.total)}</span></div>`;
-    }
-    html += `<div class="fin-line fin-line-total"><span class="fin-line-name">Total Expenses</span><span class="fin-line-amount">${fmtMoney(month.totalExpenses)}</span></div>`;
-    html += `</div>`;
-  }
-
-  html += `</div>`;
-  return html;
-}
-
-function renderFinances(data) {
-  const months = data.months || [];
-  financesCountEl.textContent = months.length ? `${months.length} mo` : "";
-  financesSummaryEl.innerHTML = "";
-
-  if (months.length === 0) {
-    financesListEl.innerHTML = `<div class="empty">No finance data found.</div>`;
-    return;
-  }
-  financesListEl.innerHTML = months.map(renderFinMonth).join("");
-}
-
-async function loadFinances() {
-  if (Date.now() - financesLastFetched < 120_000 && financesListEl.querySelector(".fin-month")) return;
-  if (!financesListEl.querySelector(".fin-month")) {
-    financesListEl.innerHTML = `<div class="empty">Loading…</div>`;
-  }
-  try {
-    const res = await fetch("/api/finances", { cache: "no-store" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-    financesLastFetched = Date.now();
-    renderFinances(data);
-  } catch (err) {
-    financesListEl.innerHTML = `<div class="empty">Failed to load: ${escapeHtml(err.message)}</div>`;
-  }
-}
-
-// ── API Usage ────────────────────────────────────────
-const apiUsageContentEl = document.getElementById("api-usage-content");
-const apiUsageCountEl = document.getElementById("api-usage-count");
-let apiUsageLastFetched = 0;
-let apiUsageData = null;
-let apiUsageSelectedMonth = null; // YYYY-MM, defaults to current
-
-function renderApiUsage(data) {
-  apiUsageData = data;
-  const { months, currentMonthCents } = data;
-  const sortedAsc = [...months].sort((a, b) => a.month.localeCompare(b.month));
-  const currentMonth = sortedAsc[sortedAsc.length - 1];
-  if (!apiUsageSelectedMonth || !sortedAsc.find(m => m.month === apiUsageSelectedMonth)) {
-    apiUsageSelectedMonth = currentMonth ? currentMonth.month : null;
-  }
-  const selected = sortedAsc.find(m => m.month === apiUsageSelectedMonth) || currentMonth;
-  const currentTotal = (currentMonthCents / 100).toFixed(2);
-  apiUsageCountEl.textContent = `$${currentTotal}`;
-
-  if (!selected) {
-    apiUsageContentEl.innerHTML = `<div class="empty">No usage data.</div>`;
-    return;
-  }
-
-  const days = selected.days || [];
-  const selectedTotal = (selected.totalCents / 100).toFixed(2);
-  const isCurrent = selected.month === (currentMonth && currentMonth.month);
-
-  let html = "";
-
-  // Selected month summary
-  html += `<div class="api-summary">`;
-  html += `<div class="api-summary-label">${escapeHtml(selected.label)}${isCurrent ? "" : " (historical)"}</div>`;
-  html += `<div class="api-summary-total">$${selectedTotal}</div>`;
-  html += `</div>`;
-
-  // Daily chart
-  if (days.length) {
-    const maxCents = Math.max(...days.map(d => d.cents), 1);
-    html += `<div class="api-section-label">Daily Breakdown</div>`;
-    html += `<div class="api-chart">`;
-    for (const day of days) {
-      const dollars = (day.cents / 100).toFixed(2);
-      const pct = (day.cents / maxCents) * 100;
-      const dayNum = new Date(day.date + "T12:00:00Z").getUTCDate();
-      const dayLabel = new Date(day.date + "T12:00:00Z").toLocaleDateString([], { weekday: "short" });
-      html += `<div class="api-bar-col" title="${day.date}: $${dollars}">`;
-      html += `<div class="api-bar-val">$${dollars}</div>`;
-      html += `<div class="api-bar-track"><div class="api-bar-fill" style="height:${Math.max(pct, 2)}%"></div></div>`;
-      html += `<div class="api-bar-label">${dayNum}</div>`;
-      html += `<div class="api-bar-day">${dayLabel}</div>`;
-      html += `</div>`;
-    }
-    html += `</div>`;
-  }
-
-  // Monthly history (descending) — clickable
-  const historyMonths = sortedAsc.filter(m => m.totalCents > 0).slice().reverse();
-  if (historyMonths.length) {
-    const maxMonthCents = Math.max(...historyMonths.map(m => m.totalCents), 1);
-    html += `<div class="api-section-label">Monthly History</div>`;
-    html += `<div class="api-history">`;
-    for (const m of historyMonths) {
-      const dollars = (m.totalCents / 100).toFixed(2);
-      const pct = (m.totalCents / maxMonthCents) * 100;
-      const sel = m.month === selected.month ? " selected" : "";
-      html += `<div class="api-history-row clickable${sel}" data-month="${escapeHtml(m.month)}" role="button" tabindex="0" title="View daily breakdown for ${escapeHtml(m.label)}">`;
-      html += `<div class="api-history-label">${m.label}</div>`;
-      html += `<div class="api-history-bar-wrap"><div class="api-history-bar" style="width:${Math.max(pct, 2)}%"></div></div>`;
-      html += `<div class="api-history-val">$${dollars}</div>`;
-      html += `</div>`;
-    }
-    html += `</div>`;
-  }
-
-  apiUsageContentEl.innerHTML = html;
-
-  apiUsageContentEl.querySelectorAll(".api-history-row[data-month]").forEach((row) => {
-    const select = () => {
-      apiUsageSelectedMonth = row.dataset.month;
-      renderApiUsage(apiUsageData);
-    };
-    row.addEventListener("click", select);
-    row.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(); }
-    });
-  });
-}
-
-async function loadApiUsage() {
-  if (Date.now() - apiUsageLastFetched < 120_000 && apiUsageContentEl.querySelector(".api-summary")) return;
-  if (!apiUsageContentEl.querySelector(".api-summary")) {
-    apiUsageContentEl.innerHTML = `<div class="empty">Loading…</div>`;
-  }
-  try {
-    const res = await fetch("/api/api-usage", { cache: "no-store" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-    apiUsageLastFetched = Date.now();
-    renderApiUsage(data);
-  } catch (err) {
-    apiUsageContentEl.innerHTML = `<div class="empty">Failed to load: ${escapeHtml(err.message)}</div>`;
-  }
-}
+// Finances and API Usage live in web/js/finances.js and web/js/api-usage.js.
 
 // ── Chat (dashapp-only, no Telegram) ──────────────────
 const chatListEl = document.getElementById("chat-list");
