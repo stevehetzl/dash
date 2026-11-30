@@ -1,5 +1,5 @@
 // The Health tab: a chart per metric for every lab-report CSV in
-// data/reports/health. setTab in web/app.js calls loadHealth when the tab
+// data/reports/health. setTab in web/js/nav.js calls loadHealth when the tab
 // opens; it fetches once.
 import { escapeHtml, encodePath } from "./format.js";
 import { formatRange, healthPanelTitle, isInRange, parseHealthSeries } from "./health-format.js";

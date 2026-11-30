@@ -1,6 +1,6 @@
 // The Nutrition page's Food tab: the reference table of foods (cards or a
 // table), editing and deleting a row, the compare-against row, "Add a food"
-// and the tab's Ask Dash helper. setTab in web/app.js calls loadNutrition when
+// and the tab's Ask Dash helper. setTab in web/js/nav.js calls loadNutrition when
 // the tab opens; it fetches once, and again after anything here writes.
 import { escapeHtml } from "./format.js";
 import { NUTRITION_MAX_PHOTOS, clearAiPanelWhenAllApplied, createAiPanel, downscaleImage } from "./ai-panel.js";

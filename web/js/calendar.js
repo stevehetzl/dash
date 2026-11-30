@@ -1,6 +1,6 @@
 // ── Calendar ──────────────────────────────────────────
 // The next seven days of events. The markup is built in calendar-format.js;
-// this module fetches and puts it on screen. setTab (app.js) calls loadCalendar.
+// this module fetches and puts it on screen. setTab (nav.js) calls loadCalendar.
 import { escapeHtml } from "./format.js";
 import { calendarCountLabel, renderCalendarHtml } from "./calendar-format.js";
 

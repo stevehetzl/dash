@@ -1,4 +1,4 @@
-// The Review tab (day recap). setTab in web/app.js calls loadReview each time
+// The Review tab (day recap). setTab in web/js/nav.js calls loadReview each time
 // the tab opens.
 import { escapeHtml } from "./format.js";
 import { todayLocalISO, isoWithOffset } from "./time.js";

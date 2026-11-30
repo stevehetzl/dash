@@ -1,6 +1,6 @@
 // ── Finances ─────────────────────────────────────────
 // Monthly income and expenses. The markup is built in finances-format.js;
-// this module fetches and puts it on screen. setTab (app.js) calls loadFinances.
+// this module fetches and puts it on screen. setTab (nav.js) calls loadFinances.
 import { escapeHtml } from "./format.js";
 import { financesCountLabel, renderFinancesHtml } from "./finances-format.js";
 

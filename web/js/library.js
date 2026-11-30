@@ -3,9 +3,10 @@
 // "notes/food/x.md". Also the editor for its text files (with the mobile edit
 // bar) and its Ask Dash helper.
 //
-// web/app.js connects the stream at start-up, calls loadLibraryItems when the
-// tab opens, updateMdFooterVisible on every tab change, and reads
-// currentLibraryPath for the URL and getActiveFile for the composer.
+// web/app.js connects the stream at start-up; setTab in web/js/nav.js calls
+// loadLibraryItems when the tab opens, updateMdFooterVisible on every tab
+// change, and reads currentLibraryPath for the URL; composer.js reads
+// getActiveFile.
 import { escapeHtml, attrEscape, encodePath } from "./format.js";
 import { currentTab } from "./current-tab.js";
 import { clearAiPanelWhenAllApplied, createAiPanel } from "./ai-panel.js";

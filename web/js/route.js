@@ -1,5 +1,5 @@
 // Reading the app's route off a URL path. Pure, so node --test can cover it
-// (test/web-route.test.js); web/app.js and web/js/library.js pass in
+// (test/web-route.test.js); web/js/nav.js and web/js/library.js pass in
 // location.pathname.
 
 // Routes are real paths — the server hands back the app for any of them — so
