@@ -55,6 +55,22 @@ test("servingSizeOf is a positive number or null", () => {
   assert.equal(servingSizeOf({ servingSize: "" }), null);
   assert.equal(servingSizeOf({ servingSize: "0" }), null);
   assert.equal(servingSizeOf(null), null);
+  assert.equal(servingSizeOf({ servingSize: 1.5 }), 1.5);
+  assert.equal(servingSizeOf({ servingSize: " 0.25 " }), 0.25);
+});
+
+test("servingSizeOf parses simple fractions and rejects anything else", () => {
+  assert.equal(servingSizeOf({ servingSize: "1/2" }), 0.5);
+  assert.equal(servingSizeOf({ servingSize: "3/4" }), 0.75);
+  assert.equal(servingSizeOf({ servingSize: "1 1/2" }), 1.5);
+  assert.equal(servingSizeOf({ servingSize: " 2  1/4 " }), 2.25);
+  assert.equal(servingSizeOf({ servingSize: "1/0" }), null);
+  assert.equal(servingSizeOf({ servingSize: "0/3" }), null);
+  assert.equal(servingSizeOf({ servingSize: "a/b" }), null);
+  assert.equal(servingSizeOf({ servingSize: "1/2/3" }), null);
+  assert.equal(servingSizeOf({ servingSize: "1.5/2" }), null);
+  assert.equal(servingSizeOf({ servingSize: "about 2" }), null);
+  assert.equal(servingSizeOf({ servingSize: "40g" }), null);
 });
 
 test("amountStep picks a tidy step, whole units for counted things", () => {

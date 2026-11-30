@@ -52,12 +52,24 @@ export function scaledFoodValues(cols, food, qty) {
   return scaledValues(cols, food?.values, qty);
 }
 
+const DECIMAL = /^(?:\d+(?:\.\d*)?|\.\d+)$/;
+const FRACTION = /^(?:(\d+)\s+)?(\d+)\/(\d+)$/;
+
 /**
- * A food's serving size as a number, or null when it isn't one ("1/2", ""). A
- * null means the amount can't be scaled, so the stepper falls back to servings.
+ * A food's serving size as a positive number: a plain decimal ("40", "0.5") or
+ * a simple fraction with an optional whole part ("1/2", "1 1/2"). Anything else
+ * ("", "0", "1/0", "a/b", "40g") is null, meaning the amount can't be scaled, so
+ * the stepper falls back to counting servings.
  */
 export function servingSizeOf(food) {
-  const size = food ? parseFloat(food.servingSize) : NaN;
+  const text = String(food?.servingSize ?? "").trim();
+  let size = NaN;
+  if (DECIMAL.test(text)) {
+    size = Number(text);
+  } else {
+    const m = FRACTION.exec(text);
+    if (m && Number(m[3]) > 0) size = Number(m[1] || 0) + Number(m[2]) / Number(m[3]);
+  }
   return Number.isFinite(size) && size > 0 ? size : null;
 }
 
