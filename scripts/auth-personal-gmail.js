@@ -9,7 +9,7 @@
  * and authorize. The token will be saved automatically.
  */
 import dotenv from "dotenv";
-dotenv.config({ path: new URL("../config/.env", import.meta.url) });
+dotenv.config({ path: new URL("../config/.env", import.meta.url), quiet: true });
 
 import { getGoogleAuth } from "../src/utils/google-auth.js";
 
