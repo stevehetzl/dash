@@ -24,19 +24,19 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.28.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "dotenv": "^18.0.10",
     "googleapis": "^190.0.0",
     "plaid": "^52.0.0",
     "puppeteer": "^25.19.0",
-    "resend": "^6.9.4",
+    "resend": "^6.41.0",
     "rrule": "^2.8.1",
     "telegraf": "^4.16.3",
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.16.0",
-    "globals": "^17.14.0"
+    "globals": "^17.15.0"
   }
 }
