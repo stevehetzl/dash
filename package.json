@@ -26,7 +26,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.28.0",
     "dotenv": "^18.0.10",
-    "googleapis": "^171.4.0",
+    "googleapis": "^190.0.0",
     "plaid": "^41.4.0",
     "puppeteer": "^24.40.0",
     "resend": "^6.9.4",
