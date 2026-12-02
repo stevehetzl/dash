@@ -28,7 +28,7 @@
     "dotenv": "^18.0.10",
     "googleapis": "^190.0.0",
     "plaid": "^52.0.0",
-    "puppeteer": "^24.40.0",
+    "puppeteer": "^25.19.0",
     "resend": "^6.9.4",
     "rrule": "^2.8.1",
     "telegraf": "^4.16.3",
