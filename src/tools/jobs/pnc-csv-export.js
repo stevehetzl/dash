@@ -1,7 +1,7 @@
 import { writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { createJob } from "./create-job.js";
-import { PlaidApi, PlaidEnvironments, Configuration } from "plaid";
+import { PlaidApi, PlaidEnvironments, Configuration } from "plaid/legacy";
 
 const COLUMNS = [
   "date",
