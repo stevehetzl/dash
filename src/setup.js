@@ -1,6 +1,6 @@
 import dotenv from "dotenv";
 import { applyBackendEnv } from "./llm/backend.js";
-dotenv.config({ path: new URL("../config/.env", import.meta.url) });
+dotenv.config({ path: new URL("../config/.env", import.meta.url), quiet: true });
 applyBackendEnv();
 import { FileManager } from "./tools/onedrive/file-manager.js";
 import { GmailManager } from "./tools/gmail/gmail-manager.js";

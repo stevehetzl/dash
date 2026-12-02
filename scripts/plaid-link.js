@@ -9,11 +9,11 @@
  */
 
 import dotenv from "dotenv";
-dotenv.config({ path: new URL("../config/.env", import.meta.url) });
+dotenv.config({ path: new URL("../config/.env", import.meta.url), quiet: true });
 import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import { readFileSync } from "node:fs";
-import { PlaidApi, PlaidEnvironments, Configuration, Products, CountryCode } from "plaid";
+import { PlaidApi, PlaidEnvironments, Configuration, Products, CountryCode } from "plaid/legacy";
 
 const CLIENT_ID = process.env.PLAID_CLIENT_ID;
 const SECRET = process.env.PLAID_SECRET;

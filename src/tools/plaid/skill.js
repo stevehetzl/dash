@@ -1,4 +1,4 @@
-import { PlaidApi, PlaidEnvironments, Configuration } from "plaid";
+import { PlaidApi, PlaidEnvironments, Configuration } from "plaid/legacy";
 
 const tools = [
   {

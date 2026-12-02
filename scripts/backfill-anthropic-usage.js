@@ -5,7 +5,7 @@ import dotenv from "dotenv";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
-dotenv.config({ path: new URL("../config/.env", import.meta.url) });
+dotenv.config({ path: new URL("../config/.env", import.meta.url), quiet: true });
 
 const adminKey = process.env.ANTHROPIC_ADMIN_KEY;
 if (!adminKey) { console.error("ANTHROPIC_ADMIN_KEY not set"); process.exit(1); }

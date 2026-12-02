@@ -1,4 +1,4 @@
-import { PlaidApi, PlaidEnvironments, Configuration } from "plaid";
+import { PlaidApi, PlaidEnvironments, Configuration } from "plaid/legacy";
 import { writeFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";

@@ -90,7 +90,7 @@ export class BrowserManager {
   async type(selector, text, { pressEnter = false } = {}) {
     const page = await this._ensureBrowser();
     await page.waitForSelector(selector, { timeout: 5000 });
-    await page.click(selector, { clickCount: 3 }); // select existing text
+    await page.click(selector, { count: 3 }); // select existing text
     await page.type(selector, text);
     if (pressEnter) {
       await page.keyboard.press("Enter");
