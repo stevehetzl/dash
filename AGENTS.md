@@ -61,9 +61,9 @@ prefer `cli.js` over editing `bot.js` just to invoke it.
   `npm run pm2:restart` (or `pm2:boot` / `pm2:start`). Those first pull secrets, then run
   `npm run deps:install` (`scripts/install-deps.sh`): `npm ci` when `package-lock.json` is newer
   than `node_modules/.package-lock.json`, so a merged dependency change takes effect. A bare
-  `pm2 restart dash-bot` skips that step. `npm ci` warns about puppeteer's install script unless
-  `allowScripts` in `package.json` lists its exact version; update that entry when puppeteer
-  is upgraded. After `npm ci`, `scripts/check-install-scripts.js` warns about any dependency
+  `pm2 restart dash-bot` skips that step; if `npm ci` still fails after a few retries it logs an
+  error and pm2 starts anyway. puppeteer's install script is approved by name in `allowScripts`
+  in `package.json`, so its upgrades need no re-approval. After `npm ci`, `scripts/check-install-scripts.js` warns about any dependency
   whose install script isn't in `allowScripts` (`--strict` exits 1 instead). Agents in Actions get no dash secrets.
 
 ### The cloud agent ([agent-pipeline](https://github.com/stevehetzl/agent-pipeline))
