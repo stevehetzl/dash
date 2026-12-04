@@ -57,8 +57,13 @@ prefer `cli.js` over editing `bot.js` just to invoke it.
   checklist; a type label (`bug`, `enhancement`, `chore`, `documentation`, `security`).
 - Branch `<issue>-<slug>`, open a PR with `Closes #<issue>`. `main` takes changes by PR (the
   owner, an admin, may still push directly).
-- **Nothing deploys automatically:** after a merge the owner pulls on the Mac mini and restarts
-  pm2. Agents in Actions get no dash secrets.
+- **Nothing deploys automatically:** after a merge the owner pulls on the Mac mini and runs
+  `npm run pm2:restart` (or `pm2:boot` / `pm2:start`). Those first pull secrets, then run
+  `npm run deps:install` (`scripts/install-deps.sh`): `npm ci` when `package-lock.json` is newer
+  than `node_modules/.package-lock.json`, so a merged dependency change takes effect. A bare
+  `pm2 restart dash-bot` skips that step. `npm ci` warns about puppeteer's install script unless
+  `allowScripts` in `package.json` lists its exact version; update that entry when puppeteer
+  is upgraded. Agents in Actions get no dash secrets.
 
 ### The cloud agent ([agent-pipeline](https://github.com/stevehetzl/agent-pipeline))
 

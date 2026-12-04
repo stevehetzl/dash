@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -12,27 +12,39 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  *     If set and the dependency isn't in `deps`, the tool is skipped.
  *   - createHandler(deps): returns an async (toolName, toolInput) => result function.
  *
+ * A tool that fails to load (its import rejects — e.g. a missing package in a
+ * stale node_modules — or its createHandler throws) is logged and skipped, so
+ * the other tools and the rest of startup still run.
+ *
+ * `toolsDir` defaults to this directory; tests pass a fixture directory.
+ *
  * Returns { tools, systemPrompt, handleToolCall, startBackgroundTasks }.
  */
-export async function loadTools(deps = {}) {
+export async function loadTools(deps = {}, { toolsDir = __dirname } = {}) {
   const loaded = [];
 
-  for (const dir of readdirSync(__dirname, { withFileTypes: true })) {
+  for (const dir of readdirSync(toolsDir, { withFileTypes: true })) {
     if (!dir.isDirectory()) continue;
 
-    const mod = await import(join(__dirname, dir.name, "skill.js"));
-    const toolModule = mod.default;
+    let toolModule;
+    let handler;
+    try {
+      const mod = await import(pathToFileURL(join(toolsDir, dir.name, "skill.js")).href);
+      toolModule = mod.default;
 
-    // Skip if required dependency isn't available
-    if (toolModule.requires && !deps[toolModule.requires]) {
-      console.log(`  ⏭️  Tool "${toolModule.name}" skipped (missing ${toolModule.requires})`);
+      // Skip if required dependency isn't available
+      if (toolModule.requires && !deps[toolModule.requires]) {
+        console.log(`  ⏭️  Tool "${toolModule.name}" skipped (missing ${toolModule.requires})`);
+        continue;
+      }
+
+      handler = toolModule.createHandler(deps);
+    } catch (err) {
+      console.error(`  ❌ Tool "${dir.name}" failed to load: ${err?.message || err}`);
       continue;
     }
 
-    loaded.push({
-      ...toolModule,
-      handler: toolModule.createHandler(deps),
-    });
+    loaded.push({ ...toolModule, handler });
 
     const toolCount = toolModule.tools.length;
     console.log(`  ✅ Tool "${toolModule.name}" loaded${toolCount ? ` (${toolCount} tools)` : ""}`);
