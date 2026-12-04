@@ -12,6 +12,9 @@ cd "$(dirname "$0")/.."
 if [ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
   echo "📦 package-lock.json changed since the last install: running npm ci"
   npm ci
+  # Warn (don't fail the restart) if a dependency's install script isn't approved
+  # in package.json "allowScripts": npm skipped it, and the package may not work.
+  node scripts/check-install-scripts.js || echo "⚠️  Couldn't check install scripts (npm install-scripts ls failed)"
 else
   echo "📦 node_modules is up to date"
 fi
