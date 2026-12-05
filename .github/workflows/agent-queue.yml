@@ -3,7 +3,8 @@ name: Agent queue
 
 on:
   issues:
-    types: [labeled, closed] # closed: an issue another one is blocked by
+    # closed: an issue another one is blocked by; unlabeled: agent-stuck or you removed (a retry)
+    types: [labeled, unlabeled, closed]
   pull_request:
     types: [closed, labeled]
   workflow_dispatch:
