@@ -25,5 +25,7 @@ jobs:
       - run: npm ci
         env:
           PUPPETEER_SKIP_DOWNLOAD: '1'
+      # Fail if a dependency has an install script not approved in package.json "allowScripts" (#52)
+      - run: node scripts/check-install-scripts.js --strict
       - run: npm run lint
       - run: npm test
