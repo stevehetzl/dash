@@ -93,6 +93,7 @@ const EXISTING_ROUTES = [
   ["POST", "/api/telegram-message", "messages.send"],
   ["POST", "/api/dash-message", "dash.message"],
   ["POST", "/api/dash-chat", "dash.chat"],
+  ["POST", "/api/notify", "notify"],
   // planner
   ["GET", "/api/timeline", "timeline.get"],
   ["GET", "/api/timeline?date=2026-01-15", "timeline.get"],
@@ -279,4 +280,41 @@ test("the dashapp's modules are served as JavaScript", async () => {
     assert.equal(res.status, 200, url);
     assert.match(res.headers["Content-Type"], /^application\/javascript/, url);
   }
+});
+
+// ── POST /api/notify (#55) ──
+
+function notifyCall(body) {
+  const delivered = [];
+  const area = createAreas({ ...fakeDeps(), deliver: async (text) => delivered.push(text) })
+    .find((a) => a.routes.some((r) => r.name === "notify"));
+  const route = area.routes.find((r) => r.name === "notify");
+  const res = fakeRes();
+  const listeners = {};
+  const req = { method: "POST", url: "/api/notify", headers: {}, socket: { remoteAddress: "127.0.0.1" },
+    on(event, fn) { listeners[event] = fn; return req; } };
+  return new Promise((resolve) => {
+    const end = res.end;
+    res.end = (b) => { end(b); resolve({ res, delivered }); };
+    route.handler(req, res, "/api/notify");
+    listeners.data?.(typeof body === "string" ? body : JSON.stringify(body));
+    listeners.end?.();
+  });
+}
+
+test("notify delivers the text as is", async () => {
+  const { res, delivered } = await notifyCall({ text: "  Replay done: no case got worse.  " });
+  assert.equal(res.status, 200);
+  assert.deepEqual(delivered, ["Replay done: no case got worse."]);
+});
+
+test("notify refuses empty and too-long text without delivering", async () => {
+  for (const body of [{}, { text: "   " }, { text: 42 }]) {
+    const { res, delivered } = await notifyCall(body);
+    assert.equal(res.status, 400, JSON.stringify(body));
+    assert.equal(delivered.length, 0);
+  }
+  const { res, delivered } = await notifyCall({ text: "x".repeat(4001) });
+  assert.equal(res.status, 413);
+  assert.equal(delivered.length, 0);
 });

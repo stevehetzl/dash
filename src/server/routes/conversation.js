@@ -3,6 +3,9 @@
 import { MESSAGES_MAX, MESSAGES_DEFAULT_LIMIT, CHAT_MAX, CHAT_DEFAULT_LIMIT } from "../../conversations.js";
 import { MIME, onJsonBody, sendJson, openSse } from "../http.js";
 
+// Under Telegram's 4096-character message limit
+export const NOTIFY_MAX = 4000;
+
 export function createConversationArea({ agent, userId, deliver, conversations }) {
   function history(store, max, defaultLimit) {
     return (req, res, url) => {
@@ -26,6 +29,30 @@ export function createConversationArea({ agent, userId, deliver, conversations }
 
   const messages = () => conversations.messages;
   const chat = () => conversations.chat;
+
+  // A message to the owner as is, without the agent: Claude Code sessions on the
+  // Mac mini send short updates while the owner is away (#55). Same trust as
+  // every route: loopback or the X-Dash-Token header.
+  function notify(req, res) {
+    onJsonBody(req, res, async (parsed) => {
+      const text = (parsed && typeof parsed.text === "string" ? parsed.text : "").trim();
+      if (!text) {
+        sendJson(res, 400, { error: "Missing text" });
+        return;
+      }
+      if (text.length > NOTIFY_MAX) {
+        sendJson(res, 413, { error: `Text over ${NOTIFY_MAX} characters` });
+        return;
+      }
+      try {
+        await deliver(text);
+        sendJson(res, 200, { ok: true });
+      } catch (err) {
+        console.error("Notify error:", err.message);
+        sendJson(res, 500, { error: err.message });
+      }
+    });
+  }
 
   function telegramMessage(req, res) {
     onJsonBody(req, res, async (parsed) => {
@@ -87,6 +114,7 @@ export function createConversationArea({ agent, userId, deliver, conversations }
       { method: "POST", path: "/api/telegram-message", name: "messages.send", handler: telegramMessage },
       { method: "POST", path: "/api/dash-message", name: "dash.message", handler: dashChat(false) },
       { method: "POST", path: "/api/dash-chat", name: "dash.chat", handler: dashChat(true) },
+      { method: "POST", path: "/api/notify", name: "notify", handler: notify },
     ],
   };
 }
