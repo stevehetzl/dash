@@ -1,11 +1,10 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { runEventKit } from "./eventkit.js";
 
 const exec = promisify(execFile);
 
 const TIMEOUT = 30000;
-const TIMEOUT_LONG = 90000;
-const TIMEOUT_BULK = 5 * 60 * 1000;
 
 /**
  * Run a JXA (JavaScript for Automation) script via osascript.
@@ -109,132 +108,28 @@ export async function searchNotes(query) {
 }
 
 // ── Reminders ────────────────────────────────────────────
+// Read-only, through EventKit (see eventkit.js): Reminders.app is never opened.
 
-export async function listReminderLists() {
-  const raw = await runJxa(`
-    const app = Application("Reminders");
-    const lists = app.lists();
-    JSON.stringify(lists.map(l => ({
-      name: l.name(),
-      id: l.id()
-    })));
-  `, TIMEOUT_LONG);
-  return JSON.parse(raw);
+const MAX_REMINDERS = 500;
+
+export async function listReminderLists({ run = runEventKit } = {}) {
+  return run("lists");
 }
 
-export async function listReminders(listName, showCompleted = false) {
-  const raw = await runJxa(`
-    const app = Application("Reminders");
-    const targets = ${listName ? `[app.lists.byName(${JSON.stringify(listName)})]` : `app.lists()`};
-    const results = [];
-    for (const list of targets) {
-      const names = list.reminders.name();
-      const completed = list.reminders.completed();
-      const ids = list.reminders.id();
-      const dueDates = list.reminders.dueDate();
-      const priorities = list.reminders.priority();
-      const bodies = list.reminders.body();
-      for (let i = 0; i < names.length; i++) {
-        if (${showCompleted ? `true` : `!completed[i]`}) {
-          results.push({ id: ids[i], name: names[i], completed: completed[i], dueDate: dueDates[i] ? dueDates[i].toISOString() : null, priority: priorities[i], body: bodies[i] || "" });
-        }
-        if (results.length >= 500) break;
-      }
-      if (results.length >= 500) break;
-    }
-    JSON.stringify(results);
-  `, TIMEOUT_LONG);
-  return JSON.parse(raw);
-}
-
-export async function createReminder(listName, title, { notes, dueDate, priority } = {}) {
-  await runJxa(`
-    const app = Application("Reminders");
-    const list = ${listName ? `app.lists.byName(${JSON.stringify(listName)})` : `app.lists[0]`};
-    const props = { name: ${JSON.stringify(title)} };
-    ${notes ? `props.body = ${JSON.stringify(notes)};` : ""}
-    ${dueDate ? `props.dueDate = new Date(${JSON.stringify(dueDate)});` : ""}
-    ${priority ? `props.priority = ${priority};` : ""}
-    const r = app.Reminder(props);
-    list.reminders.push(r);
-    "ok";
-  `, TIMEOUT_LONG);
-  return { name: title, created: true };
-}
-
-export async function completeReminder(reminderId) {
-  await runJxa(`
-    const app = Application("Reminders");
-    const allLists = app.lists();
-    for (const list of allLists) {
-      try {
-        const r = list.reminders.byId(${JSON.stringify(reminderId)});
-        r.completed = true;
-        break;
-      } catch(e) {}
-    }
-  `, TIMEOUT_LONG);
-  return "Reminder marked complete.";
+export async function listReminders(listName, showCompleted = false, { run = runEventKit } = {}) {
+  const reminders = await run("reminders", ...(showCompleted ? [] : ["--open"]));
+  return reminders
+    .filter((r) => !listName || r.list === listName)
+    .slice(0, MAX_REMINDERS)
+    .map(({ id, name, completed, dueDate, priority, body }) => ({ id, name, completed, dueDate, priority, body }));
 }
 
 /**
  * Every reminder in every list, open and completed, with the fields the daily
  * task history needs — list name and completion date, which listReminders drops.
  */
-export async function snapshotReminders() {
-  const raw = await runJxa(`
-    const app = Application("Reminders");
-    const results = [];
-    for (const list of app.lists()) {
-      const listName = list.name();
-      const ids = list.reminders.id();
-      const names = list.reminders.name();
-      const completed = list.reminders.completed();
-      const completionDates = list.reminders.completionDate();
-      const dueDates = list.reminders.dueDate();
-      const priorities = list.reminders.priority();
-      for (let i = 0; i < ids.length; i++) {
-        results.push({
-          id: ids[i],
-          name: names[i],
-          list: listName,
-          completed: completed[i],
-          completionDate: completionDates[i] ? completionDates[i].toISOString() : null,
-          dueDate: dueDates[i] ? dueDates[i].toISOString() : null,
-          priority: priorities[i],
-        });
-      }
-    }
-    JSON.stringify(results);
-  `, TIMEOUT_BULK);
-  return JSON.parse(raw);
-}
-
-/**
- * Delete completed reminders older than the given number of days.
- * Returns the count of deleted reminders.
- *
- * Reminders' scripting bridge is very slow (~10-30s per bulk query on a list of
- * a few hundred), so this issues one filtered delete per list instead of
- * fetching properties and deleting reminders one by one — the old per-item loop
- * blew past the timeout once a couple hundred completed reminders piled up.
- */
-export async function cleanupCompletedReminders(olderThanDays = 7) {
-  const raw = await runJxa(`
-    const app = Application("Reminders");
-    const cutoff = new Date(Date.now() - ${olderThanDays} * 86400000);
-    const filter = ${olderThanDays} > 0
-      ? { _and: [{ completed: true }, { completionDate: { _lessThan: cutoff } }] }
-      : { completed: true };
-    let deleted = 0;
-    for (const list of app.lists()) {
-      const matches = list.reminders.whose(filter);
-      const count = matches.id().length;
-      if (count === 0) continue;
-      app.delete(matches);
-      deleted += count;
-    }
-    JSON.stringify({ deleted });
-  `, TIMEOUT_BULK);
-  return JSON.parse(raw);
+export async function snapshotReminders({ run = runEventKit } = {}) {
+  const reminders = await run("reminders");
+  return reminders.map(({ id, name, list, completed, completionDate, dueDate, priority }) =>
+    ({ id, name, list, completed, completionDate, dueDate, priority }));
 }

@@ -1,4 +1,4 @@
-// The Reminders tab: open Apple Reminders, live over SSE, polled while the tab
+// The Tasks tab: open Apple Reminders, read-only, live over SSE, polled while the tab
 // is on screen. web/app.js connects the stream at start-up and setTab starts
 // and stops the polling.
 import { escapeHtml } from "./format.js";
@@ -25,7 +25,6 @@ function renderReminders(reminders) {
       const overdue = isReminderOverdue(r) ? " overdue" : "";
       return `
         <div class="reminder" data-id="${escapeHtml(r.id)}">
-          <button class="reminder-check" aria-label="Complete"></button>
           <div class="reminder-body">
             <div class="reminder-name"></div>
             ${due ? `<div class="reminder-due${overdue}">${escapeHtml(due)}</div>` : ""}
@@ -41,7 +40,6 @@ function renderReminders(reminders) {
     items[i].querySelector(".reminder-name").textContent = r.name || "(untitled)";
     const notesEl = items[i].querySelector(".reminder-notes");
     if (notesEl) notesEl.textContent = r.body;
-    items[i].querySelector(".reminder-check").addEventListener("click", () => completeReminder(r.id, items[i]));
   });
 }
 
@@ -59,7 +57,7 @@ export function connectRemindersStream() {
 }
 
 function refreshReminders() {
-  // Ask the server to re-fetch from Reminders.app. Result arrives via SSE.
+  // Ask the server to re-fetch from Reminders. Result arrives via SSE.
   remindersCountEl.classList.add("refreshing");
   fetch("/api/reminders/refresh", { cache: "no-store" }).catch(() => {
     remindersCountEl.classList.remove("refreshing");
@@ -67,7 +65,7 @@ function refreshReminders() {
 }
 
 // Live polling while the Reminders tab is active and the document is visible.
-// JXA call is ~10s so we poll at that interval; server de-dupes concurrent refreshes.
+// The server de-dupes concurrent refreshes.
 let remindersPollTimer = null;
 export function startRemindersPolling() {
   if (remindersPollTimer) return;
@@ -84,25 +82,3 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopRemindersPolling();
   else if (currentTab === "reminders") startRemindersPolling();
 });
-
-async function completeReminder(id, el) {
-  if (el) el.classList.add("completing");
-  try {
-    const res = await fetch("/api/reminders/complete", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    // Remove from DOM after a brief animation, refresh count.
-    setTimeout(() => {
-      if (el && el.parentNode) el.parentNode.removeChild(el);
-      const remaining = remindersListEl.querySelectorAll(".reminder").length;
-      remindersCountEl.textContent = remaining ? `${remaining}` : "";
-      if (remaining === 0) remindersListEl.innerHTML = `<div class="empty">No tasks.</div>`;
-    }, 200);
-  } catch (err) {
-    if (el) el.classList.remove("completing");
-    console.error("Complete reminder failed:", err);
-  }
-}

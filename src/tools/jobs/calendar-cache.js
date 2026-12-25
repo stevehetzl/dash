@@ -6,13 +6,13 @@ import { filterEvents } from "./calendar-cache-filter.js";
 import { listEventsRaw } from "../apple/apple-calendar.js";
 
 // The bot's cache lives in its process memory, but the agent reaches tools via
-// `node tools.js call …` — a fresh process with a cold cache, which then falls
-// back to a full JXA scan of Calendar.app (minutes) and times out. So the bot
+// `node tools.js call …` — a fresh process with a cold cache, which then would
+// have to fetch every source again (and may lack calendar access). So the bot
 // also writes each refresh to disk, and cold processes read that snapshot.
 const SNAPSHOT_PATH = join(dirname(fileURLToPath(import.meta.url)), "../../../data/calendar-cache.json");
 const SNAPSHOT_MAX_AGE_MS = 30 * 60 * 1000;
 // When the bot itself starts, an older snapshot still beats an empty cache for
-// the minute or so until the first (slow, JXA) refresh lands. It keeps its own
+// the minute or so until the first refresh lands. It keeps its own
 // timestamp, so getCacheTimestamp() / the API's cacheAge show how old it is.
 const STARTUP_SNAPSHOT_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
@@ -31,14 +31,15 @@ const CACHE_RANGE_DAYS = 9;
 
 /**
  * Fetch all Apple Calendar events in [now, now + 7 days].
- * Uses a simple .whose() query — Calendar.app expands recurring events for us.
+ * EventKit expands recurring events for us.
  */
 async function fetchAppleEvents(rangeStart, rangeEnd) {
   try {
     return await fetchAppleRaw(rangeStart, rangeEnd);
   } catch (err) {
     console.error("  ❌ Calendar cache: Apple Calendar fetch failed:", err.message);
-    return [];
+    // Keep what we had: an empty list would make the planner sync drop its blocks.
+    return cachedEvents.filter((e) => e.source === "apple");
   }
 }
 

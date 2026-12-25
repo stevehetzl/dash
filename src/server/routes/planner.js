@@ -135,7 +135,7 @@ export function createPlannerArea({ onedrivePath }) {
       if (err.code !== "ENOENT") errors.expenses = err.message;
     }
 
-    // Reminders themselves keep no history — completed ones get deleted — so
+    // Reminders themselves keep no history — completed ones can be deleted — so
     // this reads the day file the tasks-snapshot job writes. The file holds the
     // whole open backlog; Review only wants this day, so open narrows to what
     // was due that day and didn't get done.

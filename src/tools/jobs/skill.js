@@ -1,5 +1,4 @@
 import { readFile, stat } from "node:fs/promises";
-import { startReminderCleanup } from "./reminder-cleanup.js";
 import { startTasksSnapshot } from "./tasks-snapshot.js";
 import { startCalendarCache } from "./calendar-cache.js";
 import { startInboxPoll } from "./inbox-poll.js";
@@ -67,11 +66,8 @@ const CONFIG_POLL_MS = 10 * 1000;
  * Called by index.js after the bot is ready.
  */
 async function start({ agent, userId, deliver, googleCalendarManager, dashbotGmailManager, gmailManager, personalGmailManager }) {
-  // Order matters on boot: tasks-snapshot runs ahead of reminder-cleanup, since
-  // the snapshot is what preserves completed tasks before cleanup deletes them.
   const starters = {
     "tasks-snapshot": (interval) => startTasksSnapshot({ interval }),
-    "reminder-cleanup": (interval) => startReminderCleanup({ interval }),
     "calendar-cache": (interval) => startCalendarCache({ googleCalendarManager, interval }),
     "inbox-poll": (interval) => startInboxPoll({ dashbotGmailManager, agent, userId, deliver, interval }),
     "email-dig": (interval) => startEmailDig({ gmailManager, personalGmailManager, deliver, interval }),

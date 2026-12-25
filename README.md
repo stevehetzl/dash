@@ -43,7 +43,7 @@ The dashboard is a dark-themed, mobile-friendly single-page app served directly 
 
 | Page | What it does |
 |---|---|
-| **Planner** | A day timeline synced from Apple Calendar, a calendar view, a Review tab recapping each day's plan, weather and spending, and a Tasks tab of open Apple Reminders. |
+| **Planner** | A day timeline synced from Apple Calendar, a calendar view, a Review tab recapping each day's plan, weather and spending, and a read-only Tasks tab of open Apple Reminders. |
 | **Email** | Personal, professional and Dash's own Gmail inboxes, with a reader, compose and reply, one-click unsubscribe and an AI drafting assistant. |
 | **Nutrition** | A food database with full nutrient profiles, reusable meal groups, and daily food logs tracked against nutrient targets. You can describe a food or **upload a photo of a label**, and Dash looks up the nutrition facts for you to review before saving. |
 | **Finances** | Account balances and an income and expense summary from linked bank accounts, using **Plaid**. |
@@ -114,8 +114,8 @@ MacBook   │  Browser (dashboard)       ─┤            Tailscale Serve      
 
 | Provider | Capabilities |
 |---|---|
-| **Apple Calendar** | List, search, create and delete events by asking in plain language |
-| **Apple Reminders & Notes** | Create and complete reminders, and search, read and create notes |
+| **Apple Calendar** | List and search events by asking in plain language (read-only) |
+| **Apple Reminders & Notes** | List reminders (read-only), and search, read and create notes |
 | **Email** | Read, search, triage and send from personal and professional Gmail, plus a dedicated agent inbox; new mail to the agent inbox is forwarded to Telegram |
 | **Weather** | Current conditions and forecasts, plus a daily weather log |
 | **Files** | Read, write, append to and organize notes; save images that come in from chat |

@@ -24,7 +24,7 @@ function fakeDeps() {
       recordChat: () => {},
       recentTurns: () => [],
     },
-    reminders: { listReminders: async () => [], completeReminder: async () => {} },
+    reminders: { listReminders: async () => [] },
   };
 }
 
@@ -82,7 +82,6 @@ const EXISTING_ROUTES = [
   ["GET", "/api/reminders", "reminders.list"],
   ["GET", "/api/reminders/stream", "reminders.stream"],
   ["GET", "/api/reminders/refresh", "reminders.refresh"],
-  ["POST", "/api/reminders/complete", "reminders.complete"],
   // messages + chat
   ["GET", "/api/messages", "messages.list"],
   ["GET", "/api/messages?limit=10", "messages.list"],

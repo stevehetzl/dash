@@ -81,3 +81,14 @@ test("ignores a snapshot older than the startup limit", async (t) => {
   assert.deepEqual(getCachedEvents(), []);
   assert.equal(getCacheTimestamp(), 0);
 });
+
+test("a failed Apple read keeps the last Apple events", async (t) => {
+  const snapshotPath = setup(t, Date.now() - 60 * 1000);
+  const { startCalendarCache, getCachedEvents, refreshCalendarCache } = await freshCache();
+  const listAppleEvents = async () => { throw new Error("no access"); };
+
+  t.after(startCalendarCache({ interval: HOUR, snapshotPath, listAppleEvents }));
+  await refreshCalendarCache();
+
+  assert.deepEqual(getCachedEvents().map((e) => e.id), ["snap-1"]);
+});
