@@ -1,14 +1,16 @@
 // Apple Calendar, read-only, through EventKit (see eventkit.js).
 import { runEventKit } from "./eventkit.js";
-import { isDefaultCalendar, selectEvents, sanitizeEvent } from "./calendar-events.js";
+import { readCalendarConfig } from "./calendar-config.js";
+import { isReadCalendar, selectEvents, sanitizeEvent, tidyName } from "./calendar-events.js";
 
-/** Every event of Steve's calendars in a date range, recurring ones expanded. */
-export async function listEventsRaw(rangeStart, rangeEnd, { run = runEventKit } = {}) {
-  return selectEvents(await run("events", rangeStart.toISOString(), rangeEnd.toISOString()));
+/** Every event of the configured calendars in a date range, recurring ones expanded. */
+export async function listEventsRaw(rangeStart, rangeEnd, { run = runEventKit, readConfig = readCalendarConfig } = {}) {
+  const config = await readConfig();
+  return selectEvents(await run("events", rangeStart.toISOString(), rangeEnd.toISOString()), config);
 }
 
 export async function listCalendars({ run = runEventKit } = {}) {
-  return run("calendars");
+  return (await run("calendars")).map((c) => ({ ...c, name: tidyName(c.name) }));
 }
 
 export async function listEvents(calendarName, startDate, endDate) {
@@ -29,11 +31,12 @@ export async function listEvents(calendarName, startDate, endDate) {
   const rangeStart = new Date(startDate || Date.now());
   const rangeEnd = new Date(endDate || Date.now() + 7 * 86400000);
   const events = await listEventsRaw(rangeStart, rangeEnd);
-  return calendarName ? events.filter((e) => e.calendar === calendarName) : events;
+  return calendarName ? events.filter((e) => tidyName(e.calendar) === tidyName(calendarName)) : events;
 }
 
-export async function getEvent(eventUid, calendarName, { run = runEventKit } = {}) {
+export async function getEvent(eventUid, calendarName, { run = runEventKit, readConfig = readCalendarConfig } = {}) {
+  const config = await readConfig();
   const { event } = await run("event", eventUid);
-  if (!event || !isDefaultCalendar(event.calendar) || (calendarName && event.calendar !== calendarName)) return null;
-  return sanitizeEvent(event);
+  if (!event || !isReadCalendar(event.calendar, config) || (calendarName && tidyName(event.calendar) !== tidyName(calendarName))) return null;
+  return sanitizeEvent(event, config);
 }

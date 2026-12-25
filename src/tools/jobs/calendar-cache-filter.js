@@ -1,3 +1,5 @@
+import { tidyName } from "../apple/calendar-events.js";
+
 /**
  * Filter calendar events by source, calendar name and date range.
  * Pure: no cache, file or calendar state — `getCachedEvents` passes its cache in.
@@ -11,7 +13,7 @@ export function filterEvents(events, { startDate, endDate, calendarName, source 
     events = events.filter((e) => e.source === source);
   }
   if (calendarName) {
-    events = events.filter((e) => e.calendar === calendarName);
+    events = events.filter((e) => tidyName(e.calendar) === tidyName(calendarName));
   }
   if (startDate) {
     const start = new Date(startDate);

@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import skill from "../src/tools/apple/skill.js";
 import { listReminders, snapshotReminders } from "../src/tools/apple/apple-notes-reminders.js";
-import { getEvent } from "../src/tools/apple/apple-calendar.js";
+import { getEvent, listCalendars, listEventsRaw } from "../src/tools/apple/apple-calendar.js";
+import { filterEvents } from "../src/tools/jobs/calendar-cache-filter.js";
+
+const readConfig = async () => ({ calendars: ["Home", "Birthdays"], titlesOnly: [] });
 
 const reminder = (over = {}) => ({
   id: "x-apple-reminder://1", name: "Water plants", list: "Home", completed: false,
@@ -40,14 +43,27 @@ test("snapshotReminders keeps the list and completion date", async () => {
 });
 
 test("getEvent returns null for an unknown event or another calendar's", async () => {
-  assert.equal(await getEvent("x", undefined, { run: async () => ({ event: null }) }), null);
+  assert.equal(await getEvent("x", undefined, { run: async () => ({ event: null }), readConfig }), null);
   const run = async () => ({ event: { uid: "x", calendar: "Birthdays" } });
-  assert.equal(await getEvent("x", "US Holidays", { run }), null);
-  assert.equal((await getEvent("x", "Birthdays", { run })).uid, "x");
+  assert.equal(await getEvent("x", "Home", { run, readConfig }), null);
+  assert.equal((await getEvent("x", "Birthdays", { run, readConfig })).uid, "x");
 });
 
 test("getEvent never returns an event from a calendar dash doesn't read", async () => {
   const run = async () => ({ event: { uid: "x", calendar: "Someone else's", description: "private" } });
-  assert.equal(await getEvent("x", undefined, { run }), null);
-  assert.equal(await getEvent("x", "Someone else's", { run }), null);
+  assert.equal(await getEvent("x", undefined, { run, readConfig }), null);
+  assert.equal(await getEvent("x", "Someone else's", { run, readConfig }), null);
+});
+
+test("a missing calendar list is an error, not an empty calendar", async () => {
+  const missing = async () => { throw new Error("ENOENT"); };
+  await assert.rejects(listEventsRaw(new Date(), new Date(), { run: async () => [], readConfig: missing }), /ENOENT/);
+});
+
+test("a calendar's listed name finds its events, whatever its spacing", async () => {
+  const [{ name }] = await listCalendars({ run: async () => [{ name: "Team  A " }] });
+  assert.equal(name, "Team A");
+  const events = [{ calendar: "Team A" }, { calendar: "Home" }];
+  assert.equal(filterEvents(events, { calendarName: name }).length, 1);
+  assert.equal(filterEvents(events, { calendarName: "Team  A " }).length, 1);
 });

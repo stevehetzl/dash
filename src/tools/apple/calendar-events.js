@@ -1,42 +1,36 @@
 // Pure helpers for the events the EventKit helper returns, unit-tested in
-// test/calendar-events.test.js.
+// test/calendar-events.test.js. `config` is what readCalendarConfig returns.
 
-const DEFAULT_CALENDARS = [
-  "shetzel84@gmail.com",
-  "Family (Cameron\u2019s schedule) ",
-  "US Holidays",
-  "Birthdays",
-  "Ryan",
-];
-
-// Work calendars: only summary + dates are kept — no location, description or link
-const SANITIZED_CALENDARS = ["Ryan"];
+// Calendar names often carry stray or doubled spaces that Calendar.app doesn't show.
+export const tidyName = (name) => String(name ?? "").replace(/\s+/g, " ").trim();
+const includesName = (names, name) => names.some((n) => tidyName(n) === tidyName(name));
 
 /** Whether dash reads this calendar at all. */
-export function isDefaultCalendar(name) {
-  return DEFAULT_CALENDARS.includes(name);
+export function isReadCalendar(name, config) {
+  return includesName(config.calendars, name);
 }
 
-/** Strip the sensitive fields from a work calendar's event. */
-export function sanitizeEvent(event) {
-  if (!SANITIZED_CALENDARS.includes(event.calendar)) return event;
+/** Strip the sensitive fields from the event of a titles-only calendar. */
+export function sanitizeEvent(event, config) {
+  if (!includesName(config.titlesOnly, event.calendar)) return event;
   return { ...event, location: null, description: null, url: null };
 }
 
 /**
- * The helper's events as cache events: Steve's calendars only, one of each
- * (two calendars can share a name, like Birthdays, and hold the same event),
- * without descriptions or links, in start order.
+ * The helper's events as cache events: the configured calendars only, one of
+ * each (two calendars can share a name, like Birthdays, and hold the same
+ * event), without descriptions or links, in start order.
  */
-export function selectEvents(events) {
+export function selectEvents(events, config) {
   const seen = new Set();
   const selected = [];
   for (const e of events) {
-    if (!isDefaultCalendar(e.calendar) || !e.startDate || !e.endDate) continue;
-    const key = `${e.calendar}|${e.summary}|${e.startDate}|${e.endDate}`;
+    if (!isReadCalendar(e.calendar, config) || !e.startDate || !e.endDate) continue;
+    const calendar = tidyName(e.calendar);
+    const key = `${calendar}|${e.summary}|${e.startDate}|${e.endDate}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const { uid, summary, startDate, endDate, location, allDay, calendar, recurring } = sanitizeEvent(e);
+    const { uid, summary, startDate, endDate, location, allDay, recurring } = sanitizeEvent(e, config);
     selected.push({
       uid, summary, startDate, endDate, location, allDay, calendar, source: "apple",
       ...(recurring ? { recurring: true } : {}),
