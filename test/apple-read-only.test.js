@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import skill from "../src/tools/apple/skill.js";
 import { listReminders, snapshotReminders } from "../src/tools/apple/apple-notes-reminders.js";
-import { getEvent, listEventsRaw } from "../src/tools/apple/apple-calendar.js";
+import { getEvent, listCalendars, listEventsRaw } from "../src/tools/apple/apple-calendar.js";
+import { filterEvents } from "../src/tools/jobs/calendar-cache-filter.js";
 
 const readConfig = async () => ({ calendars: ["Home", "Birthdays"], titlesOnly: [] });
 
@@ -57,4 +58,12 @@ test("getEvent never returns an event from a calendar dash doesn't read", async 
 test("a missing calendar list is an error, not an empty calendar", async () => {
   const missing = async () => { throw new Error("ENOENT"); };
   await assert.rejects(listEventsRaw(new Date(), new Date(), { run: async () => [], readConfig: missing }), /ENOENT/);
+});
+
+test("a calendar's listed name finds its events, whatever its spacing", async () => {
+  const [{ name }] = await listCalendars({ run: async () => [{ name: "Team  A " }] });
+  assert.equal(name, "Team A");
+  const events = [{ calendar: "Team A" }, { calendar: "Home" }];
+  assert.equal(filterEvents(events, { calendarName: name }).length, 1);
+  assert.equal(filterEvents(events, { calendarName: "Team  A " }).length, 1);
 });

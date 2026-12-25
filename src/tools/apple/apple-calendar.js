@@ -10,7 +10,7 @@ export async function listEventsRaw(rangeStart, rangeEnd, { run = runEventKit, r
 }
 
 export async function listCalendars({ run = runEventKit } = {}) {
-  return run("calendars");
+  return (await run("calendars")).map((c) => ({ ...c, name: tidyName(c.name) }));
 }
 
 export async function listEvents(calendarName, startDate, endDate) {
@@ -31,7 +31,7 @@ export async function listEvents(calendarName, startDate, endDate) {
   const rangeStart = new Date(startDate || Date.now());
   const rangeEnd = new Date(endDate || Date.now() + 7 * 86400000);
   const events = await listEventsRaw(rangeStart, rangeEnd);
-  return calendarName ? events.filter((e) => e.calendar === calendarName) : events;
+  return calendarName ? events.filter((e) => tidyName(e.calendar) === tidyName(calendarName)) : events;
 }
 
 export async function getEvent(eventUid, calendarName, { run = runEventKit, readConfig = readCalendarConfig } = {}) {
