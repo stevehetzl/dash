@@ -33,9 +33,9 @@ test("skips an event with no start or end", () => {
 });
 
 test("a work event keeps only its title and times", () => {
-  const work = sanitizeEvent(ev({ calendar: "Calendar" }));
+  const work = sanitizeEvent(ev({ calendar: "Ryan" }));
   assert.equal(work.summary, "Weekly sync");
   assert.deepEqual([work.location, work.description, work.url], [null, null, null]);
-  assert.equal(selectEvents([ev({ calendar: "Calendar" })])[0].location, null);
+  assert.equal(selectEvents([ev({ calendar: "Ryan" })])[0].location, null);
   assert.equal(sanitizeEvent(ev()).location, "Room 1");
 });
