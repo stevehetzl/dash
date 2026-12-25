@@ -7,8 +7,8 @@ const TASKS_REL = "dashbook/data/tasks";
 
 const STATE_FILE = "_state.json";
 
-// Apple keeps completed reminders only until reminder-cleanup deletes them, so
-// this file is the only lasting record of what got done on a given day.
+// Reminders can be deleted in the app at any time (Dash itself never does), so
+// this file is the lasting record of what got done on a given day.
 // Layout: one file per local day, dashbook/data/tasks/YYYY-MM-DD.json
 //   completed — accumulates; keyed by reminder id + occurrence, filed under the
 //               day it was completed, so a task finished at 12:30am lands there.
@@ -55,7 +55,7 @@ function completedKey(t) {
  * false and there is no completion date. The roll-forward is the only signal —
  * an open reminder whose due date moved later than last snapshot was completed
  * in between. (Manually pushing a due date out looks the same; it gets logged
- * as done. Nothing in the Reminders scripting API can tell the two apart.)
+ * as done. Nothing EventKit reports can tell the two apart.)
  *
  * Returns completed entries stamped at detection time, so a completion lands on
  * the day it was noticed — within one job interval of when it happened.

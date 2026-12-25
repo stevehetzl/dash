@@ -12,6 +12,9 @@
 # tool loader skips any tool whose packages are missing, so the rest still runs.
 cd "$(dirname "$0")/.." || exit 0
 
+# The calendar and reminders helper; builds only when its source changed.
+sh scripts/build-eventkit.sh || echo "⚠️  Could not build dash-eventkit: the calendar and tasks won't update" >&2
+
 ATTEMPTS=3
 RETRY_DELAY=20
 

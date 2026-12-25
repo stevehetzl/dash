@@ -1,14 +1,11 @@
 // Apple Reminders for the dashapp.
 //
-// JXA calls to Reminders.app are slow (5–60s). We cache server-side
-// and refresh on a timer; clients always read the cache instantly.
-import { listReminders as appleListReminders, completeReminder as appleCompleteReminder } from "../../tools/apple/apple-notes-reminders.js";
-import { MIME, onJsonBody, sendJson, openSse, broadcastRaw } from "../http.js";
+// Read-only. The list is cached here and refreshed on a timer; clients always
+// read the cache.
+import { listReminders as appleListReminders } from "../../tools/apple/apple-notes-reminders.js";
+import { MIME, openSse, broadcastRaw } from "../http.js";
 
-export function createRemindersArea({
-  listReminders = appleListReminders,
-  completeReminder = appleCompleteReminder,
-} = {}) {
+export function createRemindersArea({ listReminders = appleListReminders } = {}) {
   let remindersCache = { reminders: [], lastFetched: 0, ready: false };
   let remindersRefreshing = false;
   // SSE clients subscribed to reminders updates
@@ -64,37 +61,12 @@ export function createRemindersArea({
     res.end(JSON.stringify({ ok: true, refreshing: remindersRefreshing }));
   }
 
-  function complete(req, res) {
-    onJsonBody(req, res, async (parsed) => {
-      const id = parsed && parsed.id;
-      if (!id) {
-        sendJson(res, 400, { error: "Missing id" });
-        return;
-      }
-      try {
-        await completeReminder(id);
-        // Optimistically drop it from cache and broadcast, then refresh in bg.
-        remindersCache = {
-          ...remindersCache,
-          reminders: remindersCache.reminders.filter((r) => r.id !== id),
-        };
-        broadcastReminders();
-        refreshReminders();
-        sendJson(res, 200, { ok: true });
-      } catch (err) {
-        console.error("Complete reminder error:", err.message);
-        sendJson(res, 500, { error: err.message });
-      }
-    });
-  }
-
   return {
     start,
     routes: [
       { method: "GET", path: "/api/reminders", name: "reminders.list", handler: list },
       { method: "GET", path: "/api/reminders/stream", name: "reminders.stream", handler: stream },
       { method: "GET", path: "/api/reminders/refresh", name: "reminders.refresh", handler: refresh },
-      { method: "POST", path: "/api/reminders/complete", name: "reminders.complete", handler: complete },
     ],
   };
 }

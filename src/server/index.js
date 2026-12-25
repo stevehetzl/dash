@@ -26,7 +26,7 @@ import { createFinancesArea } from "./routes/finances.js";
  *   deliver(text)     — send one of Dash's messages out (history + Telegram)
  *   conversations     — createConversations(): transcripts, recentTurns, record*
  *   anthropicAdminKey — for the API usage report; optional
- *   reminders         — optional { listReminders, completeReminder } overrides
+ *   reminders         — optional { listReminders } override
  *
  * Building the areas does no I/O: nothing is read, watched or started until
  * start() is called, so the table can be built in tests with fakes.

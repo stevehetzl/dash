@@ -1518,34 +1518,6 @@ select.job-field-edit { width: auto; }
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 0.7rem 0.85rem;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.7rem;
-  align-items: start;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.reminder.completing {
-  opacity: 0.35;
-  transform: translateX(8px);
-}
-.reminder-check {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1.5px solid var(--muted);
-  background: transparent;
-  cursor: pointer;
-  padding: 0;
-  margin-top: 1px;
-  flex-shrink: 0;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-.reminder-check:hover {
-  border-color: var(--text);
-}
-.reminder.completing .reminder-check {
-  background: var(--green);
-  border-color: var(--green);
 }
 .reminder-body { min-width: 0; }
 .reminder-name {

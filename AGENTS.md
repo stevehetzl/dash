@@ -19,8 +19,8 @@ GitHub: `git@github.com:stevehetzl/dash.git`.
   both on every PR. Tests cover pure logic only and use fakes passed in for every outside
   service (Telegram, Google, Plaid, Resend, printing): never a real call, never real
   env vars or personal data in fixtures.
-- **`cli.js` and the integration tools do real things** — send email, create reminders/calendar
-  events, read bank data, print, consume the subscription. Don't run side-effecting commands
+- **`cli.js` and the integration tools do real things** — send email, create notes,
+  read bank data, print, consume the subscription. Don't run side-effecting commands
   just to "test." (detail: `.agents/conventions.md`)
 - **Don't commit unless asked.** **Never commit secrets — this repo is public.** `config/.env`,
   `config/google-*.json`, `config/health-auto-export.json`, `scripts/plaid-*.pem` etc. are gitignored

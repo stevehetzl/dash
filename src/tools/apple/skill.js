@@ -1,10 +1,8 @@
 import {
   listNoteFolders, listNotes, readNote, createNote, searchNotes,
-  listReminderLists, listReminders, createReminder, completeReminder,
+  listReminderLists, listReminders,
 } from "./apple-notes-reminders.js";
-import {
-  listCalendars, listEvents, getEvent, createEvent, deleteEvent,
-} from "./apple-calendar.js";
+import { listCalendars, listEvents, getEvent } from "./apple-calendar.js";
 import { withLocalTimes } from "../../utils/format-event-times.js";
 
 const tools = [
@@ -78,68 +76,24 @@ const tools = [
   },
   {
     name: "apple_list_reminder_lists",
-    description: "List all Reminder lists with counts of incomplete reminders.",
+    description: "List all Reminder lists.",
     input_schema: { type: "object", properties: {} },
   },
   {
     name: "apple_list_reminders",
-    description: "List reminders in a specific list.",
+    description: "List reminders (read-only), from every list or one of them.",
     input_schema: {
       type: "object",
       properties: {
         list_name: {
           type: "string",
-          description: "Reminder list name. Omit for the default list.",
+          description: "Reminder list name. Omit for every list.",
         },
         show_completed: {
           type: "boolean",
           description: "Include completed reminders. Default false.",
         },
       },
-    },
-  },
-  {
-    name: "apple_create_reminder",
-    description: "Create a new reminder.",
-    input_schema: {
-      type: "object",
-      properties: {
-        title: {
-          type: "string",
-          description: "Title of the reminder.",
-        },
-        list_name: {
-          type: "string",
-          description: "Reminder list name. Omit for the default list.",
-        },
-        notes: {
-          type: "string",
-          description: "Optional notes/details.",
-        },
-        due_date: {
-          type: "string",
-          description: "Optional due date (ISO 8601).",
-        },
-        priority: {
-          type: "number",
-          description: "Priority: 0 (none), 1 (high), 5 (medium), 9 (low).",
-        },
-      },
-      required: ["title"],
-    },
-  },
-  {
-    name: "apple_complete_reminder",
-    description: "Mark a reminder as completed.",
-    input_schema: {
-      type: "object",
-      properties: {
-        reminder_id: {
-          type: "string",
-          description: "The reminder ID to mark complete.",
-        },
-      },
-      required: ["reminder_id"],
     },
   },
   // ── Calendar ──────────────────────────────────────────
@@ -187,68 +141,12 @@ const tools = [
       required: ["event_uid"],
     },
   },
-  {
-    name: "apple_create_event",
-    description: "Create a new event in Apple Calendar.",
-    input_schema: {
-      type: "object",
-      properties: {
-        summary: {
-          type: "string",
-          description: "Title of the event.",
-        },
-        start_date: {
-          type: "string",
-          description: "Start date/time (ISO 8601 with UTC offset).",
-        },
-        end_date: {
-          type: "string",
-          description: "End date/time (ISO 8601 with UTC offset).",
-        },
-        calendar_name: {
-          type: "string",
-          description: "Calendar name. Omit for the default calendar.",
-        },
-        location: {
-          type: "string",
-          description: "Location of the event.",
-        },
-        description: {
-          type: "string",
-          description: "Description/notes for the event.",
-        },
-        all_day: {
-          type: "boolean",
-          description: "Whether this is an all-day event.",
-        },
-      },
-      required: ["summary", "start_date", "end_date"],
-    },
-  },
-  {
-    name: "apple_delete_event",
-    description: "Delete a calendar event by ID.",
-    input_schema: {
-      type: "object",
-      properties: {
-        event_uid: {
-          type: "string",
-          description: "The event UID to delete.",
-        },
-        calendar_name: {
-          type: "string",
-          description: "Calendar name to search in. Omit to search all calendars.",
-        },
-      },
-      required: ["event_uid"],
-    },
-  },
 ];
 
 const systemPrompt = `
 
 ## Apple Notes, Reminders & Calendar
-- Dates for new reminders/events: ISO 8601 with the correct America/New_York offset (see "Today's date and time" for EST/-05:00 vs EDT/-04:00).
+- Calendar and Reminders are READ-ONLY: you can list them, but not add, change, complete or delete anything in them, and must not try another way (no AppleScript, no files). If Steve asks for that ("remind me to…", "add a task", "put it on my calendar"), say in one line that Dash only reads them and he can add it in the Reminders or Calendar app.
 - When SHOWING event times to Steve, ALWAYS use the \`startLocal\`/\`endLocal\` (or \`startTimeLocal\`/\`endTimeLocal\`) fields. Never format the raw \`startDate\`/\`endDate\` yourself — they are UTC and will display 4–5 hours off.
 - "What's on my calendar", or anything about upcoming events, uses apple_list_events.
 `;
@@ -284,17 +182,6 @@ function createHandler() {
         const reminders = await listReminders(toolInput.list_name, toolInput.show_completed);
         return JSON.stringify(reminders, null, 2);
       }
-      case "apple_create_reminder": {
-        const reminder = await createReminder(toolInput.list_name, toolInput.title, {
-          notes: toolInput.notes,
-          dueDate: toolInput.due_date,
-          priority: toolInput.priority,
-        });
-        return JSON.stringify(reminder, null, 2);
-      }
-      case "apple_complete_reminder": {
-        return await completeReminder(toolInput.reminder_id);
-      }
       // ── Calendar ──────────────────────────────────────
       case "apple_list_calendars": {
         const cals = await listCalendars();
@@ -307,17 +194,6 @@ function createHandler() {
       case "apple_get_event": {
         const event = await getEvent(toolInput.event_uid, toolInput.calendar_name);
         return JSON.stringify(event, null, 2);
-      }
-      case "apple_create_event": {
-        const event = await createEvent(toolInput.calendar_name, toolInput.summary, toolInput.start_date, toolInput.end_date, {
-          location: toolInput.location,
-          description: toolInput.description,
-          allDay: toolInput.all_day,
-        });
-        return JSON.stringify(event, null, 2);
-      }
-      case "apple_delete_event": {
-        return await deleteEvent(toolInput.event_uid, toolInput.calendar_name);
       }
     }
   };
