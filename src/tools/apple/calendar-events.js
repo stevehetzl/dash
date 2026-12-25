@@ -12,6 +12,11 @@ const DEFAULT_CALENDARS = [
 // Work calendars: only summary + dates are kept — no location, description or link
 const SANITIZED_CALENDARS = ["Calendar"];
 
+/** Whether dash reads this calendar at all. */
+export function isDefaultCalendar(name) {
+  return DEFAULT_CALENDARS.includes(name);
+}
+
 /** Strip the sensitive fields from a work calendar's event. */
 export function sanitizeEvent(event) {
   if (!SANITIZED_CALENDARS.includes(event.calendar)) return event;
@@ -27,7 +32,7 @@ export function selectEvents(events) {
   const seen = new Set();
   const selected = [];
   for (const e of events) {
-    if (!DEFAULT_CALENDARS.includes(e.calendar) || !e.startDate || !e.endDate) continue;
+    if (!isDefaultCalendar(e.calendar) || !e.startDate || !e.endDate) continue;
     const key = `${e.calendar}|${e.summary}|${e.startDate}|${e.endDate}`;
     if (seen.has(key)) continue;
     seen.add(key);

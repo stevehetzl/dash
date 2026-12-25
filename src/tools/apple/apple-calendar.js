@@ -1,6 +1,6 @@
 // Apple Calendar, read-only, through EventKit (see eventkit.js).
 import { runEventKit } from "./eventkit.js";
-import { selectEvents, sanitizeEvent } from "./calendar-events.js";
+import { isDefaultCalendar, selectEvents, sanitizeEvent } from "./calendar-events.js";
 
 /** Every event of Steve's calendars in a date range, recurring ones expanded. */
 export async function listEventsRaw(rangeStart, rangeEnd, { run = runEventKit } = {}) {
@@ -34,6 +34,6 @@ export async function listEvents(calendarName, startDate, endDate) {
 
 export async function getEvent(eventUid, calendarName, { run = runEventKit } = {}) {
   const { event } = await run("event", eventUid);
-  if (!event || (calendarName && event.calendar !== calendarName)) return null;
+  if (!event || !isDefaultCalendar(event.calendar) || (calendarName && event.calendar !== calendarName)) return null;
   return sanitizeEvent(event);
 }

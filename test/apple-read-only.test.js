@@ -45,3 +45,9 @@ test("getEvent returns null for an unknown event or another calendar's", async (
   assert.equal(await getEvent("x", "US Holidays", { run }), null);
   assert.equal((await getEvent("x", "Birthdays", { run })).uid, "x");
 });
+
+test("getEvent never returns an event from a calendar dash doesn't read", async () => {
+  const run = async () => ({ event: { uid: "x", calendar: "Someone else's", description: "private" } });
+  assert.equal(await getEvent("x", undefined, { run }), null);
+  assert.equal(await getEvent("x", "Someone else's", { run }), null);
+});
