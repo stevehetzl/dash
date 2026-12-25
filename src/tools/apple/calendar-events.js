@@ -6,11 +6,11 @@ const DEFAULT_CALENDARS = [
   "Family (Cameron\u2019s schedule) ",
   "US Holidays",
   "Birthdays",
-  "Calendar",
+  "Ryan",
 ];
 
 // Work calendars: only summary + dates are kept — no location, description or link
-const SANITIZED_CALENDARS = ["Calendar"];
+const SANITIZED_CALENDARS = ["Ryan"];
 
 /** Whether dash reads this calendar at all. */
 export function isDefaultCalendar(name) {
