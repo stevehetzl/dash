@@ -62,10 +62,12 @@ export class BrowserManager {
   async click(selector) {
     const page = await this._ensureBrowser();
 
-    // Try CSS selector first, then fall back to text content search
+    // Try CSS selector first, then fall back to text content search.
+    // checkCoverage: false clicks even when another element covers the point
+    // (banners, floating labels); puppeteer 26 throws there by default.
     try {
       await page.waitForSelector(selector, { timeout: 5000 });
-      await page.click(selector);
+      await page.click(selector, { checkCoverage: false });
     } catch {
       // Try finding by text content
       const handle = await page.evaluateHandle((text) => {
@@ -78,7 +80,7 @@ export class BrowserManager {
       if (!el) {
         throw new Error(`Could not find element matching "${selector}"`);
       }
-      await el.click();
+      await el.click({ checkCoverage: false });
     }
 
     // Wait for any navigation or network activity to settle
@@ -90,7 +92,7 @@ export class BrowserManager {
   async type(selector, text, { pressEnter = false } = {}) {
     const page = await this._ensureBrowser();
     await page.waitForSelector(selector, { timeout: 5000 });
-    await page.click(selector, { count: 3 }); // select existing text
+    await page.click(selector, { count: 3, checkCoverage: false }); // select existing text
     await page.type(selector, text);
     if (pressEnter) {
       await page.keyboard.press("Enter");
