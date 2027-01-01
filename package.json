@@ -28,7 +28,7 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "dotenv": "^18.0.10",
     "googleapis": "^191.0.0",
-    "plaid": "^52.0.0",
+    "plaid": "^53.0.0",
     "puppeteer": "^25.19.0",
     "resend": "^6.41.0",
     "rrule": "^2.8.1",
